@@ -207,7 +207,7 @@ function courseView(c){
       :'<label>Weight <input type="number" step="any" inputmode="decimal" data-f="cw" data-c="'+c.id+'" data-k="'+ki+'" value="'+k.w+'" aria-label="Category weight in percent"> %</label>';
     const rt=c.pooled?'':ruleText(k);
     const ttl=editing?'<input type="text" class="catname" data-f="catname" data-c="'+c.id+'" data-k="'+ki+'" value="'+esc(k.name)+'" aria-label="Category name">':esc(k.name);
-    return '<section class="card cat"><div class="cathead"><h3>'+ttl+'</h3><div class="catmeta">'+secPtsHtml(k)+meta+'<span class="cpct" data-k="'+ki+'">–</span></div></div>'
+    return '<section class="card cat"><div class="cathead"><h3>'+(c.cats.length>1?'<button type="button" class="secgrip" data-c="'+c.id+'" data-k="'+ki+'" aria-label="Drag to reorder section '+esc(k.name)+'" title="Drag to reorder sections">'+GRIP+'</button>':'')+ttl+'</h3><div class="catmeta">'+secPtsHtml(k)+meta+'<span class="cpct" data-k="'+ki+'">–</span></div></div>'
       +((editing||openCats.has(c.id+':'+ki))?catEdit(c,k,ki):'')
       +(c.pooled?'':quickRule(c,k,ki))
       +((rt||(editing&&!c.pooled))?'<div class="rule" data-rl="'+ki+'">'+rt+'</div>':'')
