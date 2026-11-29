@@ -205,7 +205,7 @@ function courseView(c){
     const meta=c.pooled
       ?'<span>'+k.items.reduce((a,x)=>a+(x.p||0),0)+' points total</span><button type="button" class="mini" data-act="unpool" data-c="'+c.id+'" title="Give each section a percent of the grade">Set % weights</button>'
       :(showPts(c)
-        ?'<label>Worth <input type="number" step="any" inputmode="decimal" data-f="cwp" data-c="'+c.id+'" data-k="'+ki+'" value="'+ptsN((k.w||0)*c.totalPts/100)+'" aria-label="Section points out of '+ptsN(c.totalPts)+'"> pts</label>'
+        ?'<label>Worth <input type="number" step="any" inputmode="decimal" data-f="cwp" data-c="'+c.id+'" data-k="'+ki+'" value="'+ptsN(k.w||0)+'" aria-label="Points this section is worth"> pts</label>'
         :'<label>Weight <input type="number" step="any" inputmode="decimal" data-f="cw" data-c="'+c.id+'" data-k="'+ki+'" value="'+k.w+'" aria-label="Category weight in percent"> %</label>');
     const rt=c.pooled?'':ruleText(k);
     const ttl=editing?'<input type="text" class="catname" data-f="catname" data-c="'+c.id+'" data-k="'+ki+'" value="'+esc(k.name)+'" aria-label="Category name">':esc(k.name);
@@ -312,9 +312,10 @@ function refresh(){
   $('#need').innerHTML=needHtml(c);
   $$('.cpct').forEach(el=>{
     const k=c.cats[+el.dataset.k]; const r=catRes(k,'whatif',null);
-    el.textContent=r?(showPts(c)?ptsN(r.pct*(c.cats[+el.dataset.k].w||0)*c.totalPts/10000)+' / '+ptsN((c.cats[+el.dataset.k].w||0)*c.totalPts/100):pctS(r.pct)):'–';
+    el.textContent=r?(showPts(c)?ptsN(r.pct*(c.cats[+el.dataset.k].w||0)/100)+' / '+ptsN(c.cats[+el.dataset.k].w||0):pctS(r.pct)):'–';
   });
   $$('.catmeta').forEach((m,i)=>{ const k=c.cats[i], o=m.querySelector('.cpts'); if(k&&o) o.outerHTML=secPtsHtml(k,c); });
+  $$('.qtot').forEach(el=>{ el.textContent=ptsN(c.cats.reduce((t,k)=>t+(k.w||0),0))+' pts'; });
   $$('[data-rl]').forEach(el=>{ el.innerHTML=c.pooled?'':ruleLive(c,c.cats[+el.dataset.rl]); });
   const infos=c.cats.map(k=>c.pooled?null:dropInfo(k));
   $$('.grid[data-r]').forEach(row=>{
@@ -451,8 +452,7 @@ document.addEventListener('input',function(ev){
   if(f==='e'||f==='w'||f==='p'){ const it=c.cats[+t.dataset.k].items[+t.dataset.i]; it[f]=num(t.value); if(f==='p'&&it.p==null) it.p=0; }
   else if(f==='n'){ c.cats[+t.dataset.k].items[+t.dataset.i].n=t.value; }
   else if(f==='cw'){ c.cats[+t.dataset.k].w=num(t.value)||0; }
-  else if(f==='cwp'){ c.cats[+t.dataset.k].w=(num(t.value)||0)*100/(c.totalPts||100); }
-  else if(f==='ctotal'){ const v=num(t.value); if(v>0) c.totalPts=v; }
+  else if(f==='cwp'){ c.cats[+t.dataset.k].w=num(t.value)||0; }
   else if(f==='credits'){ c.credits=num(t.value); document.querySelectorAll('input[data-f=credits][data-c="'+c.id+'"]').forEach(i=>{ if(i!==t) i.value=t.value; }); }
   else if(f==='ece'||f==='ecw'){ c.ec[t.dataset.u][f==='ece'?'e':'w']=num(t.value); }
   else if(f==='ectotal'){ c.ec.total=num(t.value); }
@@ -663,7 +663,8 @@ function newClassModal(){
       if(v.kind==='points'){ pooled=true; cats=[mk('Assignments',100,'sum',[I('Assignment 1',100),I('Assignment 2',100)])]; }
       else if(v.tpl==='hmf') cats=[mk('Homework',30,'avg',[I('Homework 1',100),I('Homework 2',100)]),mk('Midterm',30,'avg',[I('Midterm',100)]),mk('Final exam',40,'avg',[I('Final exam',100)])];
       else cats=[mk('Assignments',100,'avg',[I('Assignment 1',100)])];
-      const c=normCourse({name:name,code:(v.code||'').trim(),prof:(v.prof||'').trim(),credits:num(v.credits),pooled:pooled,ptsMode:v.show==='pts'&&!pooled,totalPts:num(v.total)>0?num(v.total):100,scale:'std',cats:cats,noGpa:v.gpa!=='on',noGrades:v.gpa!=='on'&&v.grades!=='on'});
+      const c=normCourse({name:name,code:(v.code||'').trim(),prof:(v.prof||'').trim(),credits:num(v.credits),pooled:pooled,ptsMode:v.show==='pts'&&!pooled,scale:'std',cats:cats,noGpa:v.gpa!=='on',noGrades:v.gpa!=='on'&&v.grades!=='on'});
+      if(c.ptsMode&&num(v.total)>0&&num(v.total)!==100) c.cats.forEach(k=>{ k.w=+(k.w*num(v.total)/100).toFixed(2); });
       c.color=nextColor(); S.courses.push(c); syncColors(); view=c.id; editing=true; save(); setHash(); render(); window.scrollTo(0,0);
     });
   const g=document.getElementById('ncGpa'), tr=document.getElementById('ncTrack');

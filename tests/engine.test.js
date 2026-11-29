@@ -87,10 +87,10 @@ T('older capped sections (stored as a fraction) become points out of at least 10
   const c = course({ cats: [cat('Part', 100, 'cap', [{ n: 'a', p: 81, e: 79.16 }, { n: 'b', p: 10, e: null }], { cap: 0.75 })] });
   ctx.__c = c; is(run('__c.cats[0].capPts'), 75); near(pct(c), 100);
 });
-T('points display: 93.2% of a 500 point class reads 466 / 500 pts, and weights stay stored as percent', () => {
-  const c = course({ ptsMode: true, totalPts: 500, cats: [cat('Exams', 69, 'avg', items(80)), cat('Rest', 31, 'avg', items(80))] });
-  ctx.__c = c; is(run('gradeS(__c,93.2)'), '466 / 500 pts'); is(run('showPts(__c)'), true);
-  const d = course({ cats: [cat('x', 100, 'avg', items(80))] }); ctx.__c = d; is(run('gradeS(__c,93.2)'), '93.2%'); is(d.totalPts, 100);
+T('points mode: a section weight is its points and the total is just their sum', () => {
+  const c = course({ ptsMode: true, cats: [cat('Exams', 345, 'avg', items(90)), cat('Part', 75, 'avg', items(100)), cat('HW', 80, 'avg', items(100))] });
+  ctx.__c = c; is(run('showPts(__c)'), true); is(c.totalPts, undefined);
+  near(pct(c), (345 * 90 + 75 * 100 + 80 * 100) / 500);
 });
 T('a capped section is fully in once its points are met, even with assignments left', () => {
   const c = course({ cats: [cat('Part', 100, 'cap', [{ n: 'a', p: 81, e: 79.16 }, { n: 'b', p: 10, e: null }], { capPts: 75 })] });

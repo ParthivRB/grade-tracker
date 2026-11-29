@@ -490,7 +490,7 @@ function classRules(c){
   const opt=(v,l)=>'<button type="button" class="'+(c.round===v?'on':'')+'" data-act="cround" data-c="'+c.id+'" data-m="'+v+'">'+l+'</button>';
   const reqs=c.pooled?'':(c.reqs||[]).map((q,qi)=>'<div class="creq"><span>Need</span><select data-f="reqcat" data-c="'+c.id+'" data-q="'+qi+'" aria-label="Section">'+c.cats.map((k,i)=>'<option value="'+i+'"'+(i===q.cat?' selected':'')+'>'+esc(k.name)+'</option>').join('')+'</select><span>at least</span><span class="qin"><input type="number" step="any" min="0" max="100" data-f="reqmin" data-c="'+c.id+'" data-q="'+qi+'" value="'+q.min+'" aria-label="Minimum percent"><em>%</em></span><span>or the best grade is</span><select data-f="reqcap" data-c="'+c.id+'" data-q="'+qi+'" aria-label="Capped grade">'+CAPL(c).map(l=>'<option'+(l===q.cap?' selected':'')+'>'+l+'</option>').join('')+'</select><button type="button" class="creqx" data-act="reqdel" data-c="'+c.id+'" data-q="'+qi+'" aria-label="Remove">×</button></div>').join('');
   const pm=c.pooled?'':'<span class="qf"><span class="ql">Sections in</span><span class="qseg"><button type="button" class="'+(showPts(c)?'':'on')+'" data-act="pmode" data-c="'+c.id+'" data-m="pct">%</button><button type="button" class="'+(showPts(c)?'on':'')+'" data-act="pmode" data-c="'+c.id+'" data-m="pts">Points</button></span></span>'
-    +(showPts(c)?'<label class="qf"><span class="ql">Out of</span><span class="qin"><input type="number" step="any" min="1" inputmode="decimal" data-f="ctotal" data-c="'+c.id+'" value="'+ptsN(c.totalPts)+'" aria-label="Total points in the class"><em>pts</em></span></label>':'');
+    +(showPts(c)?'<span class="qf"><span class="ql">Total</span><b class="qtot">'+ptsN(c.cats.reduce((t,k)=>t+(k.w||0),0))+' pts</b></span>':'');
   return '<section class="crules"><div class="crow"><b>Class rules</b>'+pm
     +'<label class="qf"><span class="ql">Curve</span><span class="qin"><input type="number" step="0.5" inputmode="decimal" data-f="ccurve" data-c="'+c.id+'" value="'+(c.curve||'')+'" placeholder="0" aria-label="Class curve in points"><em>pts</em></span></label>'
     +'<span class="qf"><span class="ql">Round final %</span><span class="qseg">'+opt('none','Off')+opt('whole','Nearest')+opt('ceil','Up')+'</span></span>'
@@ -634,7 +634,7 @@ document.addEventListener('click',function(ev){
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(AI_PROMPT).then(done,function(){ ta.select(); document.execCommand('copy'); done(); });
     else { ta.select(); document.execCommand('copy'); done(); }
   }
-  else if(a==='pmode'){ const pts=b.dataset.m==='pts'; if(!!c.ptsMode!==pts){ c.ptsMode=pts; save(); render(true); } }
+  else if(a==='pmode'){ const pts=b.dataset.m==='pts'; if(!!c.ptsMode!==pts){ c.ptsMode=pts; if(!pts){ const t=c.cats.reduce((x,k)=>x+(k.w||0),0); if(t>0&&Math.abs(t-100)>0.01) c.cats.forEach(k=>{ k.w=+((k.w||0)*100/t).toFixed(3); }); } save(); render(true); } }
   else if(a==='unpool'){ doDel('Sections now count by % weight',function(){ c.pooled=false; const n=c.cats.length, tot=c.cats.reduce((t,k)=>t+(k.w||0),0); if(tot<=0&&n){ const base=Math.floor(100/n), extra=100-base*n; c.cats.forEach((k,i)=>{ k.w=base+(i<extra?1:0); }); } save(); render(true); }); }
   else if(a==='mvopen'){ if(mvSup) return; mvOpen(c,+b.dataset.k,+b.dataset.i,b); }
   else if(a==='del'){ const it=c.cats[+b.dataset.k].items[+b.dataset.i]; doDel('Removed “'+(it&&it.n||'item')+'”',function(){ c.cats[+b.dataset.k].items.splice(+b.dataset.i,1); save(); render(true); }); }
@@ -802,6 +802,3 @@ document.addEventListener('pointerup',function(ev){
 });
 document.addEventListener('pointercancel',function(){ if(sgPd) sgEnd(); });
 document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&sgPd&&sgPd.on) sgEnd(); },true);
-
-/* the total-points box changes every points figure on the page, so redraw once you finish typing */
-document.addEventListener('change',function(ev){ const t=ev.target; if(t.dataset&&t.dataset.f==='ctotal'){ save(); render(true); } });
