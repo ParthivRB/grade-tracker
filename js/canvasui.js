@@ -74,6 +74,7 @@ function canvasApply(rows,host){
     const isNew=!c;
     if(!c) c=normCourse({name:r.pc.name,code:r.pc.code,prof:r.pc.prof,credits:null,scale:'std',cats:[]});
     const st=canvasMerge(c,r.pc,host);
+    if(isNew&&r.show==='pts'&&!c.pooled){ c.ptsMode=true; c.totalPts=r.total>0?r.total:100; }
     if(isNew){ c.color=nextColor(); S.courses.push(c); syncColors(); made++; } else linked++;
     scores+=st.scores;
   });

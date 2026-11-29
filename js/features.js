@@ -477,7 +477,7 @@ function quickRule(c,k,ki){
   if(r==='avg'||r==='sum') main=step('qdropn','Drop lowest',k.drop||0)+step('qhin','Drop highest',k.dropHi||0)+curve
     +'<label class="qsw"><input type="checkbox" class="swi" data-f="catrp" '+base+(k.rp?' checked':'')+'><i></i><span>Final replaces lowest</span></label>';
   else if(r==='best') main=step('qbestn','Count the best',(k.n||real)+' of '+real)+curve;
-  else if(r==='cap') main='<span class="qlab strong">Full credit at '+trim(String(k.capPts||0))+' points</span>'+curve;
+  else if(r==='cap') main='<label class="qlab strong">Full credit at <input type="number" min="1" step="any" inputmode="decimal" class="qmax" data-f="catcapp" '+base+' value="'+(k.capPts||'')+'" aria-label="Maximum points that count"> points</label>'+curve;
   else if(r==='swap') main='<span class="qlab strong">Optional items replace your lowest</span>'+curve;
   const open=editing||openCats.has(c.id+':'+ki);
   return '<div class="qrule">'+main+(editing?'':'<button type="button" class="qmore'+(open?' on':'')+'" data-act="catopts" '+base+'>'+(open?'Done':'Scoring type')+'</button>')+'</div>';

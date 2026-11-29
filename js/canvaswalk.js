@@ -93,6 +93,7 @@ function canvasWalk(p,opts){
     const where=st.fixed
       ?'<div class="cwto">Updating <b>'+esc(tgt?tgt.name:st.pc.name)+'</b></div>'
       :'<label class="cwto">Put it in <select data-w="sel" aria-label="Where to put '+esc(st.pc.name)+'"><option value="new"'+(st.sel==='new'?' selected':'')+'>A new class</option>'+cands.map(function(c){ return '<option value="'+c.id+'"'+(st.sel===c.id?' selected':'')+'>Update “'+esc(c.name)+'”</option>'; }).join('')+'</select></label>';
+    const showRow=(!tgt&&st.pc.weighted)?'<div class="cwto">Show grade as <select data-w="show" aria-label="Show grade as"><option value="pct"'+(st.show==='pts'?'':' selected')+'>Percent</option><option value="pts"'+(st.show==='pts'?' selected':'')+'>Points</option></select>'+(st.show==='pts'?'<span>out of</span><input type="number" step="any" min="1" data-w="total" value="'+(st.total||100)+'" aria-label="Total points" style="max-width:90px">':'')+'</div>':'';
     const warn=(st.pc.cs!=null&&st.real&&!vis.some(function(v){ return v.its.some(function(x){ return x.a.e!=null; }); })&&!tgt&&st.pc.groups.reduce(function(n,g){ return n+g.items.filter(cvUsable).length; },0)>0)?'<div class="cvwarn">Canvas shows a grade for this class, but none of the individual scores could be read. Your school may hide them.</div>':'';
     const lay=layout(st,vis,names);
     const body=!vis.length
@@ -111,7 +112,7 @@ function canvasWalk(p,opts){
     return '<div class="cvc cwc2" role="dialog" aria-modal="true" aria-label="Review Canvas class '+(idx+1)+' of '+steps.length+'">'
       +'<div class="cwtop">'+dots()+'<button type="button" class="cwx" data-w="x" aria-label="Close">×</button></div>'
       +'<div class="cvh"><div><small class="cwk">Class '+(idx+1)+' of '+steps.length+'</small><h3>'+esc(st.pc.name)+'</h3><small>'+esc(st.pc.code)+(st.pc.term?' · '+esc(st.pc.term):'')+(st.pc.cs!=null?' · Canvas shows <b>'+f1(st.pc.cs)+'%</b>':'')+'</small></div></div>'
-      +where+warn
+      +where+showRow+warn
       +'<div class="cwlist">'+body+'</div>'
       +(hidden?'<div class="cwnote">'+hidden+' assignment'+(hidden===1?'':'s')+' already in Tally, left as is.</div>':'')
       +'<div class="cva">'+(idx>0?'<button type="button" class="wbtn ghost" data-w="back">Back</button>':'')+'<button type="button" class="wbtn ghost" data-w="skip">Skip this class</button><button type="button" class="wbtn" data-w="add"'+(canAdd?'':' disabled')+'>'+verb+(total?' · '+chosen:'')+'</button></div></div>';
@@ -141,6 +142,8 @@ function canvasWalk(p,opts){
   ov.addEventListener('change',function(e){
     const t=e.target, st=steps[idx]; if(!st||!t.dataset.w) return;
     if(t.dataset.w==='sel'){ st.sel=t.value; st.place={}; st.ex=new Set(); }
+    else if(t.dataset.w==='show'){ st.show=t.value; if(t.value==='pts'&&!st.total) st.total=100; }
+    else if(t.dataset.w==='total'){ const v=+t.value; if(v>0) st.total=v; return; }
     else if(t.dataset.w==='it'){ if(t.checked) st.ex.delete(t.dataset.a); else st.ex.add(t.dataset.a); }
     else if(t.dataset.w==='pl'){ st.place[t.dataset.a]=t.value; }
     else if(t.dataset.w==='grp'){ const L=layout(st,visible(st),sectionNames(st)).find(function(o){ return o.key===cvKey(t.dataset.sec); }); if(L) L.its.forEach(function(x){ if(t.checked) st.ex.delete(x.a.id); else st.ex.add(x.a.id); }); }
@@ -156,7 +159,7 @@ function canvasWalk(p,opts){
     else if(a==='edit'){ idx=+b.dataset.i; draw(); }
     else if(a==='apply'){
       const c=cvCfg(); const next=Object.assign({},c&&!c.off?c:{},{auto:false,host:host,last:opts.at||Date.now()}); if(opts.id) next.id=opts.id; delete next.off; cvSave(next);
-      const rows=steps.filter(function(s){ return s.on; }).map(function(s){ return {pc:walkPc(s),sel:s.sel}; });
+      const rows=steps.filter(function(s){ return s.on; }).map(function(s){ return {pc:walkPc(s),sel:s.sel,show:s.show,total:s.total}; });
       done=true; close(false); canvasApply(rows,host);
     }
   });
