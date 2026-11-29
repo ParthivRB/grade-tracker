@@ -58,7 +58,8 @@ Your data lives in this browser on this device. Use **Save backup** now and then
 - `styles.css`: all styles.
 - `js/core.js`: grade scales, data shape and the grade engine (no screen code).
 - `js/canvas.js`: the Canvas reader and the smart merge. No screen code.
-- `js/canvasui.js`: the Canvas screens and the link to the extension.
+- `js/canvasui.js`: the Canvas screens, the approval card, the activity log and the link to the extension.
+- `js/canvaswalk.js`: the step-by-step review, one class at a time (where it goes, which assignments, which section).
 - `extension/`: the Tally for Canvas browser extension. `tools/build-extension.js` builds its reader and the zip.
 - `js/ui.js`: saving, home screen, sync, events, dialogs.
 - `js/features.js`: trends, undo, what-if popup, calendar, class editing, themes.

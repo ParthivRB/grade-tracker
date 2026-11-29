@@ -135,6 +135,21 @@ T('an assignment you moved to another section stays there on the next sync', asy
   const p2 = await payload(); ctx.__pc = p2.courses[0]; run("canvasMerge(__c,__pc,'canvas.example.edu')");
   is(ctx.__c.cats[0].items.length, 2); is(ctx.__c.cats[1].items.some((x) => x.n === it.n), true);
 });
+T('placing an assignment by section name uses your existing section, not a new one', async () => {
+  const p1 = await payload(); ctx.__pc = p1.courses[0]; ctx.__c = newCourse(); run("canvasMerge(__c,__pc,'canvas.example.edu')");
+  const before = ctx.__c.cats.length; const p2 = await payload(); const pc = p2.courses[0];
+  const hw = pc.groups[0].items.shift(); pc.groups.push({ id: 'mv:exams', name: pc.groups[1].name, w: 0, drop: 0, dropHi: 0, items: [Object.assign({}, hw, { mv: 1 })] });
+  ctx.__pc = pc; run("canvasMerge(__c,__pc,'canvas.example.edu')");
+  is(ctx.__c.cats.length, before); is(ctx.__c.cats[1].items.some((x) => x.n === hw.n), true); is(ctx.__c.cats[1].cid === pc.groups[1].id, true);
+});
+T('choosing a section for an assignment places it there, now and on later syncs', async () => {
+  const p1 = await payload(); const pc = p1.courses[0];
+  const hw = pc.groups[0].items.shift(); pc.groups[1].items.push(Object.assign({}, hw, { mv: 1 }));
+  ctx.__pc = pc; ctx.__c = newCourse(); run("canvasMerge(__c,__pc,'canvas.example.edu')");
+  is(ctx.__c.cats[0].items.some((x) => x.n === hw.n), false); is(ctx.__c.cats[1].items.some((x) => x.n === hw.n), true);
+  const p2 = await payload(); ctx.__pc = p2.courses[0]; run("canvasMerge(__c,__pc,'canvas.example.edu')");
+  is(ctx.__c.cats[1].items.some((x) => x.n === hw.n), true); is(ctx.__c.cats[0].items.some((x) => x.n === hw.n), false);
+});
 T('a changed score is updated and counted', async () => {
   const p1 = await payload(); ctx.__pc = p1.courses[0]; ctx.__c = newCourse(); run("canvasMerge(__c,__pc,'canvas.example.edu')");
   const p2 = await payload((st) => { st.groups[101][1].assignments[0].submission = sub(95); });

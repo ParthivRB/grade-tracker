@@ -120,11 +120,13 @@ function canvasMerge(c,pc,host){
     const usable=g.items.filter(cvUsable);
     let k=c.cats.find(function(x){ return x.cid===g.id; });
     if(!k) k=c.cats.find(function(x){ return !x.cid&&cvKey(x.name)===cvKey(g.name); });
+    const chosen=String(g.id).indexOf('mv:')===0; /* a section the user picked by name in the review */
+    if(!k&&chosen) k=c.cats.find(function(x){ return cvKey(x.name)===cvKey(g.name); });
     if(!k){
       if(!usable.length) return;
       k={name:g.name,w:weighted?g.w:0,rule:'sum',items:[],drop:g.drop,dropHi:g.dropHi,bonus:0,cid:g.id,cw:g.w,cdrop:g.drop,cdrophi:g.dropHi};
       c.cats.push(k); st.cats++;
-    }else{
+    }else if(!chosen){
       k.cid=g.id;
       if(weighted&&(k.cw===undefined||k.w===k.cw)) k.w=g.w;
       if((k.cdrop===undefined&&!k.drop)||(k.drop||0)===(k.cdrop||0)) k.drop=g.drop;
@@ -137,12 +139,13 @@ function canvasMerge(c,pc,host){
       c.cats.forEach(function(kk){ kk.items.forEach(function(it,i){ if(!at&&it.cid===a.id) at={k:kk,i:i,it:it}; }); });
       if(!at){ const j=k.items.findIndex(function(it){ return !it.cid&&cvKey(it.n)===cvKey(a.n); }); if(j>=0) at={k:k,i:j,it:k.items[j]}; }
       if(!at){
-        k.items.push(normItem({n:a.n,p:a.p,e:a.e,w:null,d:a.d,cid:a.id,cn:a.n,cs:a.e}));
+        k.items.push(normItem({n:a.n,p:a.p,e:a.e,w:null,d:a.d,cid:a.id,cn:a.n,cs:a.e,mv:a.mv}));
         st.items++; if(a.e!=null) st.scores++;
         return;
       }
       const it=at.it;
-      if(at.k!==k&&!at.it.mv){ at.k.items.splice(at.i,1); k.items.push(it); st.upd++; }
+      if(at.k!==k&&(a.mv||!at.it.mv)){ at.k.items.splice(at.i,1); k.items.push(it); st.upd++; }
+      if(a.mv&&it.cid) it.mv=1;
       if(it.n===it.cn||it.cn===undefined) it.n=a.n;
       it.cn=a.n; it.cid=a.id;
       if(it.p!==a.p){ it.p=a.p; st.upd++; }
