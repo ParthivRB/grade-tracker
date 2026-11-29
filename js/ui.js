@@ -203,7 +203,7 @@ function secPtsHtml(k){ const t=secPts(k); const f=x=>trim(String(+x.toFixed(2))
 function courseView(c){
   const cats=c.cats.map((k,ki)=>{
     const meta=c.pooled
-      ?'<span>'+k.items.reduce((a,x)=>a+(x.p||0),0)+' points total</span>'
+      ?'<span>'+k.items.reduce((a,x)=>a+(x.p||0),0)+' points total</span><button type="button" class="mini" data-act="unpool" data-c="'+c.id+'" title="Give each section a percent of the grade">Set % weights</button>'
       :'<label>Weight <input type="number" step="any" inputmode="decimal" data-f="cw" data-c="'+c.id+'" data-k="'+ki+'" value="'+k.w+'" aria-label="Category weight in percent"> %</label>';
     const rt=c.pooled?'':ruleText(k);
     const ttl=editing?'<input type="text" class="catname" data-f="catname" data-c="'+c.id+'" data-k="'+ki+'" value="'+esc(k.name)+'" aria-label="Category name">':esc(k.name);

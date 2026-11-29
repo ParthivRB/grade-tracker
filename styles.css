@@ -1551,3 +1551,5 @@ body.mvdragging *{cursor:grabbing!important}
 .grid:not(.h) input,.grid:not(.h) select,.grid:not(.h) button{cursor:auto}
 .grid:not(.h) .x,.grid:not(.h) .rpct,.grid:not(.h) .mini{cursor:pointer}
 @media (min-width:641px){.mvb{opacity:.45}}
+
+.catmeta .mini{margin:0;font-size:12px;padding:3px 11px}

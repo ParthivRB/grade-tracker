@@ -613,6 +613,7 @@ document.addEventListener('click',function(ev){
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(AI_PROMPT).then(done,function(){ ta.select(); document.execCommand('copy'); done(); });
     else { ta.select(); document.execCommand('copy'); done(); }
   }
+  else if(a==='unpool'){ doDel('Sections now count by % weight',function(){ c.pooled=false; const n=c.cats.length, tot=c.cats.reduce((t,k)=>t+(k.w||0),0); if(tot<=0&&n){ const base=Math.floor(100/n), extra=100-base*n; c.cats.forEach((k,i)=>{ k.w=base+(i<extra?1:0); }); } save(); render(true); }); }
   else if(a==='mvopen'){ if(mvSup) return; mvOpen(c,+b.dataset.k,+b.dataset.i,b); }
   else if(a==='del'){ const it=c.cats[+b.dataset.k].items[+b.dataset.i]; doDel('Removed “'+(it&&it.n||'item')+'”',function(){ c.cats[+b.dataset.k].items.splice(+b.dataset.i,1); save(); render(true); }); }
   else if(a==='download'){
