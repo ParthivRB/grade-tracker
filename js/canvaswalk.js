@@ -170,6 +170,7 @@ function canvasWalk(p,opts){
       const c=cvCfg(); const next=Object.assign({},c&&!c.off?c:{},{auto:false,host:host,last:opts.at||Date.now()}); if(opts.id) next.id=opts.id; delete next.off; cvSave(next);
       const rows=steps.filter(function(s){ return s.on; }).map(function(s){ return {pc:walkPc(s),sel:s.sel,show:s.show,total:s.total}; });
       const sk=cvSkipGet(); let nc=0, ni=0;
+      steps.forEach(function(s){ if(s.on){ sk.c['delete'](host+'|'+s.pc.id); visible(s).forEach(function(v){ v.its.forEach(function(x){ if(!s.ex.has(x.a.id)) sk.i['delete'](host+'|'+x.a.id); }); }); } });
       steps.forEach(function(s){
         if(s.on===false&&!s.fixed){ sk.c.add(host+'|'+s.pc.id); nc++; }
         else if(s.on===false){ visible(s).forEach(function(v){ v.its.forEach(function(x){ sk.i.add(host+'|'+x.a.id); ni++; }); }); }

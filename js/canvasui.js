@@ -7,13 +7,13 @@ function cvSave(c){ try{ if(c) localStorage.setItem(CV_KEY,JSON.stringify(c)); e
 const cvAgo=function(t){ if(!t) return 'never'; const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'; };
 
 /* ---------- talking to the extension ---------- */
-let cvExt=false, cvPending=null;
+let cvExt=false, cvPending=null, cvLast=null, cvForce=false, cvForceT=null;
 function cvPing(){ try{ window.postMessage({tallyExt:'ping'},location.origin); }catch(e){} }
 window.addEventListener('message',function(e){
   if(e.source!==window||e.origin!==location.origin) return;
   const d=e.data; if(!d||typeof d!=='object') return;
   if(d.tallyExt==='pong'){ cvExt=true; const el=document.getElementById('cvState'); if(el) cvStateText(el); }
-  else if(d.tallyExt==='canvas') canvasIngest(d);
+  else if(d.tallyExt==='canvas'){ cvLast=d; if(cvForce){ cvForce=false; clearTimeout(cvForceT); canvasIngest(d,{force:true}); } else canvasIngest(d); }
   else if(d.tallyExt==='prog') cvProg(d);
 });
 
@@ -78,7 +78,7 @@ function canvasApply(rows,host){
     if(isNew){ c.color=nextColor(); S.courses.push(c); syncColors(); made++; } else linked++;
     scores+=st.scores;
   });
-  view='home'; editing=false; save(); setHash(); render(); window.scrollTo(0,0);
+  view='home'; editing=false; save(); setHash(); render(); window.scrollTo(0,0); cvRecheck();
   const msg=(made?made+' new class'+(made===1?'':'es'):'')+(made&&linked?' + ':'')+(linked?linked+' updated':'');
   cvLog('Imported: '+msg+(scores?' · '+scores+' grade'+(scores===1?'':'s'):''),'imp');
   showUndo('Imported from Canvas: '+msg+(scores?' · '+scores+' grade'+(scores===1?'':'s')+' filled in':''),sn,v0,true);
@@ -113,21 +113,24 @@ function cvAsk(p,plan,any){
   el.onclick=function(ev){
     const b=ev.target.closest('[data-q]'); if(!b) return; const q=b.dataset.q;
     if(q==='ok'){
-      const sn=JSON.stringify(W), v0=view, t=plan.totals; canvasSync(W.sems,p,false); save(); render(true);
+      const sn=JSON.stringify(W), v0=view, t=plan.totals; canvasSync(W.sems,p,false); save(); render(true); cvRecheck();
       const msg=cvBits(t).join(' · '); cvLog('Approved: '+msg,'ok'); showUndo('Canvas updated: '+msg,sn,v0,true);
       if(!plan.fresh.length) cvAskClose(); else cvAsk(p,{linked:[],fresh:plan.fresh,totals:{items:0,scores:0,upd:0,cats:0}},0);
     }else if(q==='walk'||q==='new'){ cvAskClose(); canvasWalk(p); }
     else{ cvLog('Dismissed an update from Canvas','no'); cvAskClose(); }
   };
 }
-function canvasIngest(d){
-  const cfg=cvCfg(); if(cfg&&cfg.off) return;
+function canvasIngest(d,o){
+  o=o||{};
+  const cfg=cvCfg(); if(cfg&&cfg.off&&!o.force) return;
   const linked=W.sems.some(function(se){ return se.courses.some(function(c){ return c.cv; }); });
-  if(cfg&&linked&&cfg.id===d.id) return;
-  let p=canvasClean(d.payload); if(!p) return; p=cvSkipFilter(p); if(!p.courses.length) return;
+  if(!o.force&&cfg&&linked&&cfg.id===d.id){ cvRecheck(); return; }
+  let p=canvasClean(d.payload); if(!p) return; if(!o.force) p=cvSkipFilter(p); if(!p.courses.length) return;
+  if(o.force){ canvasWalk(p,{}); return; }
   if(!cfg||!linked){ canvasReview(p,{first:true,id:d.id,at:d.at}); return; }
   cfg.id=d.id; cfg.last=d.at||Date.now(); cfg.host=p.host||cfg.host; cvSave(cfg);
   const plan=canvasSync(W.sems,p,true), t=plan.totals, any=t.items+t.scores+t.upd+t.cats;
+  cvFabSet(any+plan.fresh.length);
   if(!any&&!plan.fresh.length) return;
   cvLog('Canvas has '+(any?cvBits(t).join(' · '):'')+(any&&plan.fresh.length?' and ':'')+(plan.fresh.length?plan.fresh.length+' new class'+(plan.fresh.length===1?'':'es'):'')+', waiting for approval','found');
   cvAsk(p,plan,any);
@@ -162,3 +165,34 @@ function cvLogOpen(){
   ov.addEventListener('click',function(e){ if(e.target===ov){ close(); return; } const b=e.target.closest('[data-lg]'); if(!b) return; if(b.dataset.lg==='x') close(); else if(b.dataset.lg==='unskip'){ try{ localStorage.removeItem(CVSKIP_KEY); }catch(x){} cvLog('Brought back everything you skipped','info'); draw(); } else if(b.dataset.lg==='clear'){ try{ localStorage.removeItem(CVLOG_KEY); }catch(x){} draw(); } });
   document.body.appendChild(ov); draw(); requestAnimationFrame(function(){ ov.classList.add('open'); });
 }
+
+/* ---------- the Canvas button that is always at the bottom ---------- */
+let cvBadge=0;
+function cvPendingNow(){
+  if(!cvLast) return 0;
+  const p=canvasClean(cvLast.payload); if(!p) return 0;
+  const q=cvSkipFilter(p), plan=canvasSync(W.sems,q,true), t=plan.totals;
+  return t.items+t.scores+t.upd+t.cats+plan.fresh.length;
+}
+function cvRecheck(){ try{ cvFabSet(cvPendingNow()); }catch(e){} }
+function cvFabSet(n){
+  cvBadge=n||0; const f=document.getElementById('cvFab'); if(!f) return;
+  const b=f.querySelector('.cvfb'); b.textContent=cvBadge>99?'99+':String(cvBadge); b.hidden=!cvBadge;
+  f.setAttribute('aria-label',cvBadge?'Canvas: '+cvBadge+' updates waiting. Open to review.':'Canvas. Open to review or sync.');
+}
+function cvReopen(){
+  const cfg=cvCfg();
+  if(!cfg||cfg.off){ if(typeof setupOpen==='function') setupOpen('canvas'); return; }
+  if(cvLast){ canvasIngest(cvLast,{force:true}); return; }
+  cvForce=true; cvPing(); clearTimeout(cvForceT);
+  cvForceT=setTimeout(function(){ cvForce=false; cvToast('Open your Canvas and click the Tally icon to sync','OK',function(){}); },1500);
+}
+(function(){
+  if(document.getElementById('cvFab')) return;
+  const f=document.createElement('button'); f.type='button'; f.id='cvFab'; f.className='cvfab';
+  f.innerHTML='<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 8A6.5 6.5 0 0 0 4.7 5.6M3.5 12A6.5 6.5 0 0 0 15.3 14.4M4.5 2.5v3.3h3.3M15.5 17.5v-3.3h-3.3"/></svg><span>Canvas</span><b class="cvfb" hidden></b>';
+  f.title='Review what Canvas has. Approve what you want, whenever you want.';
+  f.addEventListener('click',cvReopen);
+  document.body.appendChild(f); cvFabSet(0);
+  setTimeout(cvPing,800);
+})();
