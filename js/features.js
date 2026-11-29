@@ -27,7 +27,19 @@ function trendSvg(pts){
   const W=640,H=210,pl=44,pr=16,pt=22,pb=34;
   let lo=Math.min.apply(null,pts.map(p=>p.v)), hi=Math.max.apply(null,pts.map(p=>p.v));
   lo=Math.max(0,Math.floor(lo/5)*5-5); hi=Math.min(110,Math.ceil(hi/5)*5+5); if(hi-lo<10){ hi=lo+10; }
-  const X=i=>pl+(pts.length>1?i*(W-pl-pr)/(pts.length-1):(W-pl-pr)/2), Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  /* x follows the due date: points are spaced by real time, undated work sits after the last dated one */
+  const T=p=>p.d?Date.parse(p.d+'T12:00:00'):NaN, dated=pts.filter(p=>!isNaN(T(p))), nUn=pts.length-dated.length;
+  const t0=dated.length?Math.min.apply(null,dated.map(T)):0, t1=dated.length?Math.max.apply(null,dated.map(T)):0, timed=dated.length>=2&&t1>t0;
+  const usable=W-pl-pr, tail=timed?Math.min(usable*0.25,nUn*usable*0.06):0, span=usable-tail;
+  const xs=[]; let un=0;
+  pts.forEach((p,i)=>{
+    let x;
+    if(timed){ x=!isNaN(T(p))?pl+(T(p)-t0)/(t1-t0)*span:pl+span+(++un)*(tail/(nUn+0)); }
+    else x=pl+(pts.length>1?i*usable/(pts.length-1):usable/2);
+    if(i>0&&x<xs[i-1]+2) x=xs[i-1]+2; xs.push(x);
+  });
+  const mx=Math.max(1,xs[xs.length-1]-pl), sc=mx>usable?usable/mx:1; if(sc<1) for(let i=0;i<xs.length;i++) xs[i]=pl+(xs[i]-pl)*sc;
+  const X=i=>xs[i], Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
   let g=''; [lo,(lo+hi)/2,hi].forEach(v=>{ g+='<line class="ch-grid" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text x="'+(pl-8)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+Math.round(v)+'%</text>'; });
   const xy=pts.map((p,i)=>[X(i),Y(p.v)]), line=smoothPath(xy);
   const base=(H-pb).toFixed(1);
@@ -36,19 +48,26 @@ function trendSvg(pts){
   const few=pts.length<=14;
   pts.forEach((p,i)=>{
     const x=X(i).toFixed(1), y=Y(p.v).toFixed(1), last=i===pts.length-1;
-    s+='<circle class="tr-hit" cx="'+x+'" cy="'+y+'" r="'+(few?9:Math.max(4,(W-pl-pr)/pts.length/2))+'"><title>'+esc(p.n)+': '+f1(p.v)+'%</title></circle>';
+    s+='<circle class="tr-hit" cx="'+x+'" cy="'+y+'" r="'+(few?9:Math.max(4,(W-pl-pr)/pts.length/2))+'"><title>'+esc(p.n)+(p.d?' ('+new Date(p.d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+')':'')+': '+f1(p.v)+'%</title></circle>';
     if(few||last) s+='<circle class="tr-dot'+(last?' end':'')+'" cx="'+x+'" cy="'+y+'" r="'+(last?4.5:3)+'"/>';
   });
   s+='<text class="tr-v" x="'+X(pts.length-1).toFixed(1)+'" y="'+(Y(pts[pts.length-1].v)-12).toFixed(1)+'" text-anchor="end">'+f1(pts[pts.length-1].v)+'%</text>';
-  const lab=(i,anc)=>'<text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="'+anc+'">'+esc(String(pts[i].n).slice(0,14))+'</text>';
-  s+=lab(0,'start')+(pts.length>1?lab(pts.length-1,'end'):'');
+  if(timed){
+    const sd=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    [0,1/3,2/3,1].forEach((f,k)=>{ const t=t0+(t1-t0)*f, x=pl+f*span*sc; s+='<line class="ch-tick" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+(H-pb)+'" y2="'+(H-pb+4)+'"/><text x="'+x.toFixed(1)+'" y="'+(H-10)+'" text-anchor="'+(k===0?'start':k===3?(nUn?'end':'end'):'middle')+'">'+sd(t)+'</text>'; });
+    if(nUn){ const dx=(pl+span*sc+(tail*sc)/2).toFixed(1); s+='<line class="tr-today" x1="'+(pl+span*sc+2).toFixed(1)+'" x2="'+(pl+span*sc+2).toFixed(1)+'" y1="'+pt+'" y2="'+(H-pb)+'"/><text class="tr-todayl" x="'+(xs[xs.length-1]).toFixed(1)+'" y="'+(pt-6)+'" text-anchor="end">no date</text>'; }
+    const now=Date.now(); if(now>t0&&now<t1){ const x=(pl+(now-t0)/(t1-t0)*span*sc).toFixed(1); s+='<line class="tr-today" x1="'+x+'" x2="'+x+'" y1="'+pt+'" y2="'+(H-pb)+'"/><text class="tr-todayl" x="'+x+'" y="'+(pt-6)+'" text-anchor="middle">today</text>'; }
+  }else{
+    const lab=(i,anc)=>'<text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="'+anc+'">'+esc(String(pts[i].n).slice(0,14))+'</text>';
+    s+=lab(0,'start')+(pts.length>1?lab(pts.length-1,'end'):'');
+  }
   return s+'</svg>';
 }
 function trendInner(c){
   const pts=trendPoints(c);
   if(pts.length<2) return '<p class="trnone">Enter a couple of scores and your grade over time shows up here.</p>';
   const first=pts[0].v, last=pts[pts.length-1].v, d=last-first;
-  return '<div class="trhead"><span>Your grade as each score came in</span><b class="'+(d>=0?'up':'dn')+'">'+(d>=0?'▲ ':'▼ ')+f1(Math.abs(d))+' pts</b></div>'+trendSvg(pts);
+  return '<div class="trhead"><span>'+(pts.some(p=>p.d)?'Your grade by due date':'Your grade as each score came in')+'</span><b class="'+(d>=0?'up':'dn')+'">'+(d>=0?'▲ ':'▼ ')+f1(Math.abs(d))+' pts</b></div>'+trendSvg(pts);
 }
 function trendHtml(c){ return '<section class="card trendc"><h2 class="projh">Grade trend</h2><div id="trendBox">'+trendInner(c)+'</div></section>'; }
 /* ---------- undo ---------- */

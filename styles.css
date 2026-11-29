@@ -1553,3 +1553,7 @@ body.mvdragging *{cursor:grabbing!important}
 @media (min-width:641px){.mvb{opacity:.45}}
 
 .catmeta .mini{margin:0;font-size:12px;padding:3px 11px}
+
+.trendc .ch-tick{stroke:var(--line);stroke-width:1}
+.trendc .tr-today{stroke:var(--mut);stroke-width:1;stroke-dasharray:3 4;opacity:.7}
+.trendc .tr-todayl{fill:var(--mut);font-size:10px;font-weight:700}
