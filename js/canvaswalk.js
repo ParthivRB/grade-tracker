@@ -121,12 +121,12 @@ function canvasWalk(p,opts){
     const yes=steps.filter(function(s){ return s.on; });
     return '<div class="cvc cwc2" role="dialog" aria-modal="true" aria-label="Review your choices">'
       +'<div class="cwtop">'+dots()+'<button type="button" class="cwx" data-w="x" aria-label="Close">×</button></div>'
-      +'<div class="cvh"><div><h3>'+(yes.length?'Ready to add':'Nothing chosen')+'</h3><small>'+(yes.length?'Check it over. You can go back to change anything, and Undo works after.':'You skipped every class. Go back to pick some, or close.')+'</small></div></div>'
+      +'<div class="cvh"><div><h3>'+(yes.length?'Ready to add':'Nothing chosen')+'</h3><small>'+(yes.length?'Check it over. You can go back to change anything, and Undo works after.':'You skipped every class. Tap Done and they won’t come back, or go back to pick some.')+'</small></div></div>'
       +'<div class="cwlist">'+steps.map(function(st,i){
         const tgt=target(st), pc=walkPc(st), s=canvasPreview(tgt,pc,host), bits=st.on?cvBits(s):[];
         return '<div class="cwsum'+(st.on?'':' off')+'"><div><b>'+esc(st.pc.name)+'</b><small>'+(st.on?(tgt?'Update “'+esc(tgt.name)+'”':'New class')+(bits.length?' · '+esc(bits.join(' · ')):''):'Skipped')+'</small></div><button type="button" class="cwe" data-w="edit" data-i="'+i+'">Change</button></div>';
       }).join('')+'</div>'
-      +'<div class="cva"><button type="button" class="wbtn ghost" data-w="back">Back</button><button type="button" class="wbtn" data-w="apply"'+(yes.length?'':' disabled')+'>Add '+yes.length+' class'+(yes.length===1?'':'es')+'</button></div></div>';
+      +'<div class="cva"><button type="button" class="wbtn ghost" data-w="back">Back</button><button type="button" class="wbtn" data-w="apply">'+(yes.length?'Add '+yes.length+' class'+(yes.length===1?'':'es'):'Done')+'</button></div></div>';
   }
   function draw(){
     const l=ov.querySelector('.cwlist'), top=l?l.scrollTop:0;
@@ -160,7 +160,16 @@ function canvasWalk(p,opts){
     else if(a==='apply'){
       const c=cvCfg(); const next=Object.assign({},c&&!c.off?c:{},{auto:false,host:host,last:opts.at||Date.now()}); if(opts.id) next.id=opts.id; delete next.off; cvSave(next);
       const rows=steps.filter(function(s){ return s.on; }).map(function(s){ return {pc:walkPc(s),sel:s.sel,show:s.show,total:s.total}; });
-      done=true; close(false); canvasApply(rows,host);
+      const sk=cvSkipGet(); let nc=0, ni=0;
+      steps.forEach(function(s){
+        if(s.on===false&&!s.fixed){ sk.c.add(host+'|'+s.pc.id); nc++; }
+        else if(s.on===false){ visible(s).forEach(function(v){ v.its.forEach(function(x){ sk.i.add(host+'|'+x.a.id); ni++; }); }); }
+        else if(s.on){ s.ex.forEach(function(id){ sk.i.add(host+'|'+id); ni++; }); }
+      });
+      cvSkipSave(sk);
+      if(nc||ni) cvLog('Skipped '+(nc?nc+' class'+(nc===1?'':'es'):'')+(nc&&ni?' and ':'')+(ni?ni+' assignment'+(ni===1?'':'s'):'')+'. They won’t be offered again.','no');
+      done=true; close(false);
+      if(rows.length) canvasApply(rows,host);
     }
   });
   /* drag an assignment onto any section (pointer based, so it works with a finger too) */
