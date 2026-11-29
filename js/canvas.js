@@ -114,7 +114,9 @@ function canvasMerge(c,pc,host){
   const first=!c.cv;
   c.cv={h:host,id:pc.id};
   const weighted=pc.weighted&&pc.groups.some(function(g){ return g.w>0; });
-  if(first){ c.pooled=!weighted; if(!c.name||c.name==='Untitled class') c.name=pc.name; if(!c.code&&pc.code) c.code=pc.code; if(!c.prof&&pc.prof) c.prof=pc.prof; }
+  /* a class you already set up keeps its own grading mode; only a blank class takes Canvas's */
+  const blank=!c.cats.some(function(k){ return k.items.length||k.w; });
+  if(first){ if(blank) c.pooled=!weighted; if(!c.name||c.name==='Untitled class') c.name=pc.name; if(!c.code&&pc.code) c.code=pc.code; if(!c.prof&&pc.prof) c.prof=pc.prof; }
   const seen=new Set();
   pc.groups.forEach(function(g){
     const usable=g.items.filter(cvUsable);
@@ -128,7 +130,7 @@ function canvasMerge(c,pc,host){
       c.cats.push(k); st.cats++;
     }else if(!chosen){
       k.cid=g.id;
-      if(weighted&&(k.cw===undefined||k.w===k.cw)) k.w=g.w;
+      if(weighted&&(k.cw===undefined?!k.w:k.w===k.cw)) k.w=g.w;
       if((k.cdrop===undefined&&!k.drop)||(k.drop||0)===(k.cdrop||0)) k.drop=g.drop;
       if((k.cdrophi===undefined&&!k.dropHi)||(k.dropHi||0)===(k.cdrophi||0)) k.dropHi=g.dropHi;
       k.cw=g.w; k.cdrop=g.drop; k.cdrophi=g.dropHi;

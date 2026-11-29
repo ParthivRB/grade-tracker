@@ -150,6 +150,14 @@ T('choosing a section for an assignment places it there, now and on later syncs'
   const p2 = await payload(); ctx.__pc = p2.courses[0]; run("canvasMerge(__c,__pc,'canvas.example.edu')");
   is(ctx.__c.cats[1].items.some((x) => x.n === hw.n), true); is(ctx.__c.cats[0].items.some((x) => x.n === hw.n), false);
 });
+T('linking a class you already set up keeps its grading mode and your weights', async () => {
+  const p = await payload((st) => { Object.values(st.groups).forEach((gs) => gs.forEach((g) => { g.group_weight = 0; })); }); const pc = p.courses[0]; pc.weighted = false;
+  ctx.__c = run("normCourse({name:'Mine',pooled:false,cats:[{name:'Homework',w:30,rule:'avg',items:[{n:'HW 1',p:10,e:9}]},{name:'Exams',w:70,rule:'avg',items:[{n:'Mid',p:100,e:80}]}]})");
+  ctx.__pc = pc; run("canvasMerge(__c,__pc,'canvas.example.edu')");
+  is(ctx.__c.pooled, false); is(ctx.__c.cats[0].w, 30); is(ctx.__c.cats[1].w, 70);
+  const p2 = await payload(); ctx.__pc = p2.courses[0]; ctx.__pc.weighted = true; ctx.__c = run("normCourse({name:'Mine',pooled:false,cats:[{name:'Homework',w:30,rule:'avg',items:[{n:'HW 1',p:10,e:9}]}]})");
+  run("canvasMerge(__c,__pc,'canvas.example.edu')"); is(ctx.__c.cats[0].w, 30);
+});
 T('a changed score is updated and counted', async () => {
   const p1 = await payload(); ctx.__pc = p1.courses[0]; ctx.__c = newCourse(); run("canvasMerge(__c,__pc,'canvas.example.edu')");
   const p2 = await payload((st) => { st.groups[101][1].assignments[0].submission = sub(95); });
