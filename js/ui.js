@@ -221,7 +221,7 @@ function courseView(c){
   const ec=ecHtml(c);
   const notes=c.notes.length?'<div class="notes"><h2>Notes</h2><ul>'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>':'';
   const tot=c.cats.reduce((a,k)=>a+(k.w||0),0);
-  const wn=(!c.pooled&&Math.abs(tot-100)>0.01)?'<div class="banner">'+(showPts(c)?'Sections add up to '+ptsN(tot*c.totalPts/100)+' points, not '+ptsN(c.totalPts)+'. Grades are scaled to the points you’ve set.':'Category weights add up to '+f1(tot)+'%, not 100%. Grades are scaled to the weights you’ve set.')+'</div>':'';
+  const wn=(!c.pooled&&!showPts(c)&&Math.abs(tot-100)>0.01)?'<div class="banner">Category weights add up to '+f1(tot)+'%, not 100%. Grades are scaled to the weights you’ve set.</div>':'';
   const cc='<div class="cc" aria-label="Class color">'+PALETTE.map(v=>'<button type="button" style="--c:'+v+'" class="'+(v.toLowerCase()===COLORS[c.id].toLowerCase()?'on':'')+'" data-id="'+c.id+'" data-v="'+v+'" aria-label="'+pname(v)+'" aria-pressed="'+(v.toLowerCase()===COLORS[c.id].toLowerCase())+'"></button>').join('')+'</div>';
   if(gradesOff(c)) return '<div class="cpage" data-id="'+c.id+'" style="--c:'+COLORS[c.id]+';--fg:'+TILE[c.id]+'"><div class="cpbar"><div class="cpl"><button class="back" data-act="go" data-v="home">← All classes</button><button type="button" class="editlink'+(editing?' on':'')+'" data-act="edit" data-c="'+c.id+'">'+(editing?'Done editing':'✎ Edit')+'</button></div>'+cc+'</div>'
     +'<section class="cband"><header class="chead"><div><h1>'+esc(c.name)+'</h1><p>'+esc(subOf(c))+'</p></div>'
