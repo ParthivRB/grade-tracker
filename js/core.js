@@ -180,7 +180,7 @@ function normEvent(e){
 }
 function normCourse(c){
   c.curve=(typeof c.curve==='number'&&isFinite(c.curve))?c.curve:0; c.round=(c.round==='whole'||c.round==='ceil')?c.round:'none'; c.reqs=(Array.isArray(c.reqs)?c.reqs:[]).filter(q=>q&&typeof q.cat==='number'&&typeof q.min==='number'&&q.cap).map(q=>({cat:q.cat,min:q.min,cap:String(q.cap)}));
-  c.noGpa=!!c.noGpa; c.noGrades=!!c.noGrades; c.meets=(Array.isArray(c.meets)?c.meets:[]).map(normMeet); c.skip=(Array.isArray(c.skip)?c.skip:[]).filter(w=>/^\d{4}-\d{2}-\d{2}$/.test(w));
+  c.ptsMode=!!c.ptsMode; c.totalPts=(typeof c.totalPts==='number'&&c.totalPts>0)?c.totalPts:100; c.noGpa=!!c.noGpa; c.noGrades=!!c.noGrades; c.meets=(Array.isArray(c.meets)?c.meets:[]).map(normMeet); c.skip=(Array.isArray(c.skip)?c.skip:[]).filter(w=>/^\d{4}-\d{2}-\d{2}$/.test(w));
   c.id=c.id||uid(); c.name=c.name||'Untitled class'; c.code=c.code||''; c.prof=c.prof||''; if(c.credits===undefined) c.credits=null;
   c.scale=c.scale||'std'; c.pooled=!!c.pooled; c.lenience=c.lenience||0; c.fill=(typeof c.fill==='number')?c.fill:90; c.target=c.target||'A';
   c.ec=ecShape(c.ec||{}); c.notes=Array.isArray(c.notes)?c.notes:[]; c.cats=Array.isArray(c.cats)?c.cats:[];
@@ -422,6 +422,10 @@ const f1=x=>(Math.round(x*10)/10).toFixed(1);
 const trim=s=>s.indexOf('.')<0?s:s.replace(/0+$/,'').replace(/\.$/,'');
 const f3=x=>trim((Math.round(x*1000)/1000).toFixed(3));
 const pctS=x=>x==null?'–':f3(x)+'%';
+/* classes can be shown in points out of a total (500) instead of percent; weights are stored as percent either way */
+const showPts=c=>!!(c&&c.ptsMode&&!c.pooled);
+const ptsN=x=>trim(String(+(+x).toFixed(2)));
+const gradeS=(c,pct)=>pct==null?'–':(showPts(c)?ptsN(pct*c.totalPts/100)+' / '+ptsN(c.totalPts)+' pts':pctS(pct));
 const getC=id=>S?S.courses.find(c=>c.id===id):null;
 const T=new Date();
 const TODAY=T.getFullYear()+'-'+String(T.getMonth()+1).padStart(2,'0')+'-'+String(T.getDate()).padStart(2,'0');

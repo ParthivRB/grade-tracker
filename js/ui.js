@@ -199,12 +199,14 @@ function secPts(k){
   k.items.forEach(it=>{ if(it.opt) return; const pp=+it.p||0; all+=pp; const v=(it.w!=null)?it.w:it.e; if(v!=null){ e+=+v||0; p+=pp; } });
   return {e:e,p:p,all:all};
 }
-function secPtsHtml(k){ const t=secPts(k); const f=x=>trim(String(+x.toFixed(2))); return '<span class="cpts" title="Points earned out of points graded so far. '+f(t.all)+' possible in total.">'+f(t.e)+' / '+f(t.p)+' pts'+(t.p<t.all?'<small> of '+f(t.all)+'</small>':'')+'</span>'; }
+function secPtsHtml(k,c){ if(c&&showPts(c)) return ''; const t=secPts(k); const f=x=>trim(String(+x.toFixed(2))); return '<span class="cpts" title="Points earned out of points graded so far. '+f(t.all)+' possible in total.">'+f(t.e)+' / '+f(t.p)+' pts'+(t.p<t.all?'<small> of '+f(t.all)+'</small>':'')+'</span>'; }
 function courseView(c){
   const cats=c.cats.map((k,ki)=>{
     const meta=c.pooled
       ?'<span>'+k.items.reduce((a,x)=>a+(x.p||0),0)+' points total</span><button type="button" class="mini" data-act="unpool" data-c="'+c.id+'" title="Give each section a percent of the grade">Set % weights</button>'
-      :'<label>Weight <input type="number" step="any" inputmode="decimal" data-f="cw" data-c="'+c.id+'" data-k="'+ki+'" value="'+k.w+'" aria-label="Category weight in percent"> %</label>';
+      :(showPts(c)
+        ?'<label>Worth <input type="number" step="any" inputmode="decimal" data-f="cwp" data-c="'+c.id+'" data-k="'+ki+'" value="'+ptsN((k.w||0)*c.totalPts/100)+'" aria-label="Section points out of '+ptsN(c.totalPts)+'"> pts</label>'
+        :'<label>Weight <input type="number" step="any" inputmode="decimal" data-f="cw" data-c="'+c.id+'" data-k="'+ki+'" value="'+k.w+'" aria-label="Category weight in percent"> %</label>');
     const rt=c.pooled?'':ruleText(k);
     const ttl=editing?'<input type="text" class="catname" data-f="catname" data-c="'+c.id+'" data-k="'+ki+'" value="'+esc(k.name)+'" aria-label="Category name">':esc(k.name);
     return '<section class="card cat"><div class="cathead"><h3>'+(c.cats.length>1?'<button type="button" class="secgrip" data-c="'+c.id+'" data-k="'+ki+'" aria-label="Drag to reorder section '+esc(k.name)+'" title="Drag to reorder sections">'+GRIP+'</button>':'')+ttl+'</h3><div class="catmeta">'+secPtsHtml(k)+meta+'<span class="cpct" data-k="'+ki+'">–</span></div></div>'
@@ -219,7 +221,7 @@ function courseView(c){
   const ec=ecHtml(c);
   const notes=c.notes.length?'<div class="notes"><h2>Notes</h2><ul>'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>':'';
   const tot=c.cats.reduce((a,k)=>a+(k.w||0),0);
-  const wn=(!c.pooled&&Math.abs(tot-100)>0.01)?'<div class="banner">Category weights add up to '+f1(tot)+'%, not 100%. Grades are scaled to the weights you’ve set.</div>':'';
+  const wn=(!c.pooled&&Math.abs(tot-100)>0.01)?'<div class="banner">'+(showPts(c)?'Sections add up to '+ptsN(tot*c.totalPts/100)+' points, not '+ptsN(c.totalPts)+'. Grades are scaled to the points you’ve set.':'Category weights add up to '+f1(tot)+'%, not 100%. Grades are scaled to the weights you’ve set.')+'</div>':'';
   const cc='<div class="cc" aria-label="Class color">'+PALETTE.map(v=>'<button type="button" style="--c:'+v+'" class="'+(v.toLowerCase()===COLORS[c.id].toLowerCase()?'on':'')+'" data-id="'+c.id+'" data-v="'+v+'" aria-label="'+pname(v)+'" aria-pressed="'+(v.toLowerCase()===COLORS[c.id].toLowerCase())+'"></button>').join('')+'</div>';
   if(gradesOff(c)) return '<div class="cpage" data-id="'+c.id+'" style="--c:'+COLORS[c.id]+';--fg:'+TILE[c.id]+'"><div class="cpbar"><div class="cpl"><button class="back" data-act="go" data-v="home">← All classes</button><button type="button" class="editlink'+(editing?' on':'')+'" data-act="edit" data-c="'+c.id+'">'+(editing?'Done editing':'✎ Edit')+'</button></div>'+cc+'</div>'
     +'<section class="cband"><header class="chead"><div><h1>'+esc(c.name)+'</h1><p>'+esc(subOf(c))+'</p></div>'
@@ -272,15 +274,15 @@ function mount(id,html){ const h=$(id); if(h&&!h.firstChild) h.innerHTML=html; r
 function updateSum(c){
   const h=mount('#sum',sumHtml(c)); if(!h) return;
   const cur=courseRes(c,'cur'), wi=courseRes(c,'whatif'), q=k=>h.querySelector('[data-s="'+k+'"]');
-  setTxt(q('cL'),letterOf(c,cur.pct)); tweenPct(q('cP'),cur.pct);
+  setTxt(q('cL'),letterOf(c,cur.pct)); showPts(c)?setTxt(q('cP'),gradeS(c,cur.pct)):tweenPct(q('cP'),cur.pct);
   setTxt(q('cH'),Math.round(cur.progress*100)+'% of the grade is in');
-  setTxt(q('wL'),letterOf(c,wi.pct)); tweenPct(q('wP'),wi.pct);
+  setTxt(q('wL'),letterOf(c,wi.pct)); showPts(c)?setTxt(q('wP'),gradeS(c,wi.pct)):tweenPct(q('wP'),wi.pct);
   q('bar').style.width=Math.round(cur.progress*100)+'%';
 }
 function updateProj(c){
   const h=mount('#projsum',projHtml(c)); if(!h) return;
   const pr=courseRes(c,'proj'), q=k=>h.querySelector('[data-s="'+k+'"]');
-  setTxt(q('pL'),letterOf(c,pr.pct)); tweenPct(q('pP'),pr.pct);
+  setTxt(q('pL'),letterOf(c,pr.pct)); showPts(c)?setTxt(q('pP'),gradeS(c,pr.pct)):tweenPct(q('pP'),pr.pct);
 }
 
 /* ---------- render + refresh ---------- */
@@ -310,9 +312,9 @@ function refresh(){
   $('#need').innerHTML=needHtml(c);
   $$('.cpct').forEach(el=>{
     const k=c.cats[+el.dataset.k]; const r=catRes(k,'whatif',null);
-    el.textContent=r?pctS(r.pct):'–';
+    el.textContent=r?(showPts(c)?ptsN(r.pct*(c.cats[+el.dataset.k].w||0)*c.totalPts/10000)+' / '+ptsN((c.cats[+el.dataset.k].w||0)*c.totalPts/100):pctS(r.pct)):'–';
   });
-  $$('.catmeta').forEach((m,i)=>{ const k=c.cats[i], o=m.querySelector('.cpts'); if(k&&o) o.outerHTML=secPtsHtml(k); });
+  $$('.catmeta').forEach((m,i)=>{ const k=c.cats[i], o=m.querySelector('.cpts'); if(k&&o) o.outerHTML=secPtsHtml(k,c); });
   $$('[data-rl]').forEach(el=>{ el.innerHTML=c.pooled?'':ruleLive(c,c.cats[+el.dataset.rl]); });
   const infos=c.cats.map(k=>c.pooled?null:dropInfo(k));
   $$('.grid[data-r]').forEach(row=>{
@@ -449,6 +451,8 @@ document.addEventListener('input',function(ev){
   if(f==='e'||f==='w'||f==='p'){ const it=c.cats[+t.dataset.k].items[+t.dataset.i]; it[f]=num(t.value); if(f==='p'&&it.p==null) it.p=0; }
   else if(f==='n'){ c.cats[+t.dataset.k].items[+t.dataset.i].n=t.value; }
   else if(f==='cw'){ c.cats[+t.dataset.k].w=num(t.value)||0; }
+  else if(f==='cwp'){ c.cats[+t.dataset.k].w=(num(t.value)||0)*100/(c.totalPts||100); }
+  else if(f==='ctotal'){ const v=num(t.value); if(v>0) c.totalPts=v; }
   else if(f==='credits'){ c.credits=num(t.value); document.querySelectorAll('input[data-f=credits][data-c="'+c.id+'"]').forEach(i=>{ if(i!==t) i.value=t.value; }); }
   else if(f==='ece'||f==='ecw'){ c.ec[t.dataset.u][f==='ece'?'e':'w']=num(t.value); }
   else if(f==='ectotal'){ c.ec.total=num(t.value); }
