@@ -40,6 +40,13 @@ function walkPc(st){
   return Object.assign({},pc,{groups:groups});
 }
 
+const GRIP='<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>';
+/* sections as the user sees them: every section name, each holding the assignments currently placed in it */
+function layout(st,vis,names){
+  const out=names.map(function(n){ const g=st.pc.groups.find(function(x){ return cvKey(x.name)===cvKey(n); }); return {name:n,key:cvKey(n),w:g?g.w:0,its:[]}; });
+  vis.forEach(function(v){ v.its.forEach(function(x){ const want=st.place[x.a.id]||v.g.name, L=out.find(function(o){ return o.key===cvKey(want); })||out.find(function(o){ return o.key===cvKey(v.g.name); }); if(L) L.its.push(x); }); });
+  return out;
+}
 function canvasWalk(p,opts){
   opts=opts||{};
   if(typeof tourClose==='function') tourClose(true);
@@ -87,16 +94,17 @@ function canvasWalk(p,opts){
       ?'<div class="cwto">Updating <b>'+esc(tgt?tgt.name:st.pc.name)+'</b></div>'
       :'<label class="cwto">Put it in <select data-w="sel" aria-label="Where to put '+esc(st.pc.name)+'"><option value="new"'+(st.sel==='new'?' selected':'')+'>A new class</option>'+cands.map(function(c){ return '<option value="'+c.id+'"'+(st.sel===c.id?' selected':'')+'>Update “'+esc(c.name)+'”</option>'; }).join('')+'</select></label>';
     const warn=(st.pc.cs!=null&&st.real&&!vis.some(function(v){ return v.its.some(function(x){ return x.a.e!=null; }); })&&!tgt&&st.pc.groups.reduce(function(n,g){ return n+g.items.filter(cvUsable).length; },0)>0)?'<div class="cvwarn">Canvas shows a grade for this class, but none of the individual scores could be read. Your school may hide them.</div>':'';
+    const lay=layout(st,vis,names);
     const body=!vis.length
       ?'<div class="cvs" style="padding:14px 4px">'+(st.real?'Nothing new here.':'No graded work in Canvas yet. You can still add the class and fill it in yourself.')+'</div>'
-      :vis.map(function(v){
-        const all=v.its.every(function(x){ return !st.ex.has(x.a.id); }), cnt=v.its.filter(function(x){ return !st.ex.has(x.a.id); }).length;
-        return '<div class="cwg"><label class="cwgh"><input type="checkbox" class="cwc" data-w="grp" data-gi="'+v.gi+'"'+(all?' checked':'')+'><b>'+esc(v.g.name)+'</b>'+(st.pc.weighted&&v.g.w?'<em>'+f1(v.g.w)+'%</em>':'')+'<span>'+cnt+' of '+v.its.length+'</span></label>'
-          +v.its.map(function(x){
-            const a=x.a, off=st.ex.has(a.id), sec=st.place[a.id]||v.g.name;
-            return '<div class="cwr'+(off?' off':'')+'"><label class="cwi"><input type="checkbox" class="cwc" data-w="it" data-a="'+esc(a.id)+'"'+(off?'':' checked')+'><span class="cwn"><b>'+esc(a.n)+'</b><small>'+(a.e!=null?f1(a.e):'–')+' / '+(a.p!=null?f1(a.p):'–')+' <i class="cwb b-'+x.s+'">'+WALK_LABEL[x.s]+'</i></small></span></label>'
-              +'<select data-w="pl" data-a="'+esc(a.id)+'" aria-label="Section for '+esc(a.n)+'">'+names.map(function(n){ return '<option value="'+esc(n)+'"'+(cvKey(n)===cvKey(sec)?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>';
-          }).join('')+'</div>';
+      :'<div class="cwhint">Drag <span class="cwgi">'+GRIP+'</span> to put an assignment in any section.</div>'+lay.map(function(L){
+        const cnt=L.its.filter(function(x){ return !st.ex.has(x.a.id); }).length, all=L.its.length&&cnt===L.its.length;
+        return '<div class="cwg'+(L.its.length?'':' empty')+'" data-sec="'+esc(L.name)+'"><label class="cwgh">'+(L.its.length?'<input type="checkbox" class="cwc" data-w="grp" data-sec="'+esc(L.name)+'"'+(all?' checked':'')+'>':'')+'<b>'+esc(L.name)+'</b>'+(st.pc.weighted&&L.w?'<em>'+f1(L.w)+'%</em>':'')+'<span>'+(L.its.length?cnt+' of '+L.its.length:'')+'</span></label>'
+          +(L.its.length?L.its.map(function(x){
+            const a=x.a, off=st.ex.has(a.id);
+            return '<div class="cwr'+(off?' off':'')+'" data-id="'+esc(a.id)+'"><button type="button" class="cwgrip" data-w="grip" data-a="'+esc(a.id)+'" aria-label="Drag '+esc(a.n)+' to another section" title="Drag to another section">'+GRIP+'</button><label class="cwi"><input type="checkbox" class="cwc" data-w="it" data-a="'+esc(a.id)+'"'+(off?'':' checked')+'><span class="cwn"><b>'+esc(a.n)+'</b><small>'+(a.e!=null?f1(a.e):'–')+' / '+(a.p!=null?f1(a.p):'–')+' <i class="cwb b-'+x.s+'">'+WALK_LABEL[x.s]+'</i></small></span></label>'
+              +'<select data-w="pl" data-a="'+esc(a.id)+'" aria-label="Section for '+esc(a.n)+'">'+names.map(function(n){ return '<option value="'+esc(n)+'"'+(cvKey(n)===cvKey(L.name)?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>';
+          }).join(''):'<div class="cwdrop">Drop here</div>')+'</div>';
       }).join('');
     const canAdd=(!st.real&&!tgt)||chosen>0||(st.real&&!total);
     const verb=tgt?'Update this class':'Add this class';
@@ -135,7 +143,7 @@ function canvasWalk(p,opts){
     if(t.dataset.w==='sel'){ st.sel=t.value; st.place={}; st.ex=new Set(); }
     else if(t.dataset.w==='it'){ if(t.checked) st.ex.delete(t.dataset.a); else st.ex.add(t.dataset.a); }
     else if(t.dataset.w==='pl'){ st.place[t.dataset.a]=t.value; }
-    else if(t.dataset.w==='grp'){ const v=visible(st).find(function(x){ return x.gi===+t.dataset.gi; }); if(v) v.its.forEach(function(x){ if(t.checked) st.ex.delete(x.a.id); else st.ex.add(x.a.id); }); }
+    else if(t.dataset.w==='grp'){ const L=layout(st,visible(st),sectionNames(st)).find(function(o){ return o.key===cvKey(t.dataset.sec); }); if(L) L.its.forEach(function(x){ if(t.checked) st.ex.delete(x.a.id); else st.ex.add(x.a.id); }); }
     draw();
   });
   ov.addEventListener('click',function(e){
@@ -152,5 +160,33 @@ function canvasWalk(p,opts){
       done=true; close(false); canvasApply(rows,host);
     }
   });
+  /* drag an assignment onto any section (pointer based, so it works with a finger too) */
+  let dg=null;
+  const secAt=function(x,y){ const el=document.elementFromPoint(x,y); return el&&el.closest?el.closest('#cvOv .cwg'):null; };
+  ov.addEventListener('pointerdown',function(e){
+    const g=e.target.closest&&e.target.closest('.cwgrip'); if(!g||(e.button&&e.button>0)) return;
+    dg={id:g.dataset.a,row:g.closest('.cwr'),x:e.clientX,y:e.clientY,on:false,pid:e.pointerId,g:g};
+  });
+  ov.addEventListener('pointermove',function(e){
+    if(!dg) return;
+    if(!dg.on){
+      if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)<5) return;
+      dg.on=true; const r=dg.row.getBoundingClientRect(); dg.off=dg.y-r.top;
+      const gh=dg.row.cloneNode(true); gh.className='cwr cwghost'; gh.style.width=r.width+'px'; gh.style.left=r.left+'px'; document.body.appendChild(gh); dg.gh=gh;
+      dg.row.classList.add('src'); ov.classList.add('cwdragging'); try{ dg.g.setPointerCapture(dg.pid); }catch(x){}
+    }
+    e.preventDefault(); dg.gh.style.top=(e.clientY-dg.off)+'px';
+    const list=ov.querySelector('.cwlist'); if(list){ const lr=list.getBoundingClientRect(); if(e.clientY<lr.top+40) list.scrollTop-=12; else if(e.clientY>lr.bottom-40) list.scrollTop+=12; }
+    ov.querySelectorAll('.cwg.over').forEach(function(x){ x.classList.remove('over'); }); const s=secAt(e.clientX,e.clientY); if(s) s.classList.add('over');
+  });
+  const endDrag=function(e,drop){
+    if(!dg) return; const d=dg; dg=null;
+    if(d.gh) d.gh.remove(); ov.classList.remove('cwdragging'); ov.querySelectorAll('.cwg.over,.cwr.src').forEach(function(x){ x.classList.remove('over','src'); });
+    if(!d.on) return;
+    const s=drop?secAt(e.clientX,e.clientY):null, st=steps[idx];
+    if(s&&st){ st.place[d.id]=s.dataset.sec; st.ex.delete(d.id); draw(); }
+  };
+  ov.addEventListener('pointerup',function(e){ endDrag(e,true); });
+  ov.addEventListener('pointercancel',function(e){ endDrag(e,false); });
   document.body.appendChild(ov); draw(); requestAnimationFrame(function(){ ov.classList.add('open'); });
 }

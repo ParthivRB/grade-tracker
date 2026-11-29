@@ -690,7 +690,9 @@ function mvEnd(){
   document.body.classList.remove('mvdragging'); mvClear(); mvPd=null;
 }
 document.addEventListener('pointerdown',function(ev){
-  const b=ev.target.closest&&ev.target.closest('.mvb'); if(!b||(ev.button&&ev.button>0)) return;
+  let b=ev.target.closest&&ev.target.closest('.mvb');
+  if(!b&&ev.target.closest&&!ev.target.closest('input,select,textarea,button,a,label')){ const row=ev.target.closest('.grid:not(.h)'); if(row) b=row.querySelector('.mvb'); }
+  if(!b||(ev.button&&ev.button>0)) return;
   mvPd={b:b,x:ev.clientX,y:ev.clientY,on:false,c:b.dataset.c,k:+b.dataset.k,i:+b.dataset.i,row:b.closest('.grid'),pid:ev.pointerId,lx:ev.clientX,ly:ev.clientY};
 });
 document.addEventListener('pointermove',function(ev){
