@@ -184,7 +184,10 @@ function normCourse(c){
   c.id=c.id||uid(); c.name=c.name||'Untitled class'; c.code=c.code||''; c.prof=c.prof||''; if(c.credits===undefined) c.credits=null;
   c.scale=c.scale||'std'; c.pooled=!!c.pooled; c.lenience=c.lenience||0; c.fill=(typeof c.fill==='number')?c.fill:90; c.target=c.target||'A';
   c.ec=ecShape(c.ec||{}); c.notes=Array.isArray(c.notes)?c.notes:[]; c.cats=Array.isArray(c.cats)?c.cats:[];
-  c.cats.forEach(k=>{ k.name=k.name||'Category'; k.w=(typeof k.w==='number')?k.w:0; k.rule=k.rule||'avg'; k.items=(k.items||[]).map(normItem); k.dropHi=Math.max(0,Math.floor(+k.dropHi||0)); k.bonus=(typeof k.bonus==='number'&&isFinite(k.bonus))?k.bonus:0; });
+  c.cats.forEach(k=>{ k.name=k.name||'Category'; k.w=(typeof k.w==='number')?k.w:0; k.rule=k.rule||'avg'; k.items=(k.items||[]).map(normItem); k.dropHi=Math.max(0,Math.floor(+k.dropHi||0)); k.bonus=(typeof k.bonus==='number'&&isFinite(k.bonus))?k.bonus:0;
+    /* capped sections are in points ("full credit at 75 points"); older saves stored a fraction, which becomes points out of at least 100 */
+    if(k.rule==='cap'&&!(k.capPts>0)){ const f=(k.cap>0&&k.cap<=1)?k.cap:0.8, tot=k.items.reduce((t,i)=>t+(i.p||0),0); k.capPts=+(f*Math.max(100,tot)).toFixed(2); }
+  });
   return c;
 }
 function defaultSemName(){ const m=new Date().getMonth(), y=new Date().getFullYear(); return (m<=4?'Spring ':m<=7?'Summer ':'Fall ')+y; }
@@ -305,7 +308,7 @@ function catPlan(cat,mode,fill){
   let pct=null;
   if(cnt.length){
     if(rule==='avg'||rule==='swap') pct=100*cnt.reduce((t,x)=>t+x.r,0)/cnt.length;
-    else if(rule==='cap') pct=Math.min(100,100*(sumE(cnt)/sumP(cnt))/(cat.cap||1));
+    else if(rule==='cap'){ const M=cat.capPts>0?cat.capPts:100*(cat.cap||0.8), E=sumE(cnt), P=sumP(cnt); pct=P>0?100*Math.min(E,M)/Math.min(P,M):null; }
     else pct=100*sumE(cnt)/sumP(cnt);
   }
   return {pct:pct,st:st,cnt:cnt,scored:L.length};
@@ -463,7 +466,7 @@ function ruleText(k){
   if(r==='avg') return (k.items.length>1?'Each item counts equally.':'')+dn+rp;
   if(r==='sum') return (dn+rp).trim();
   if(r==='best') return 'Only your best '+k.n+' of '+k.items.length+' count.';
-  if(r==='cap') return Math.round((k.cap||0)*100)+'% of all points is full credit. Enter points earned and possible so far.';
+  if(r==='cap') return 'You can earn up to '+trim(String(k.capPts||0))+' points here. Anything above that doesn’t count. Enter points earned and possible so far.';
   if(r==='swap') return 'A higher optional score replaces your lowest regular score. A score you skipped isn’t swapped.';
   return '';
 }

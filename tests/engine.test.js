@@ -74,8 +74,18 @@ T('total points scoring pools points instead of averaging percents', () => {
   near(pct(c), 66.667, 0.01);
 });
 T('capped points reach 100% at the cap', () => {
-  const c = course({ cats: [cat('Pts', 100, 'cap', [{ n: 'a', p: 50, e: 40 }], { cap: 0.8 })] });
+  const c = course({ cats: [cat('Pts', 100, 'cap', [{ n: 'a', p: 100, e: 80 }], { capPts: 80 })] });
   near(pct(c), 100);
+});
+T('capped points are absolute: 79 earned against a 75 point max is full credit, 60 is 80%', () => {
+  const a = course({ cats: [cat('Part', 100, 'cap', [{ n: 'a', p: 81, e: 79.16 }, { n: 'b', p: 10, e: null }], { capPts: 75 })] });
+  near(pct(a), 100);
+  const b = course({ cats: [cat('Part', 100, 'cap', [{ n: 'a', p: 81, e: 60 }, { n: 'b', p: 10, e: null }], { capPts: 75 })] });
+  near(pct(b), 80);
+});
+T('older capped sections (stored as a fraction) become points out of at least 100', () => {
+  const c = course({ cats: [cat('Part', 100, 'cap', [{ n: 'a', p: 81, e: 79.16 }, { n: 'b', p: 10, e: null }], { cap: 0.75 })] });
+  ctx.__c = c; is(run('__c.cats[0].capPts'), 75); near(pct(c), 100);
 });
 T('a flagged final replaces the lowest exam when higher (and still counts as the final)', () => {
   const its = [{ n: 'M1', p: 100, e: 70 }, { n: 'M2', p: 100, e: 90 }, { n: 'Final', p: 100, e: 95, rp: true }];

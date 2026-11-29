@@ -461,10 +461,10 @@ document.addEventListener('input',function(ev){
   else if(f==='scale'){ if(t.value==='custom'){ if(!c.cuts) c.cuts=scaleOf(c).map(r=>r.slice()); } else { c.cuts=null; c.scale=t.value; c.scaleAssumed=false; } save(); render(true); return; }
   else if(f==='cut'){ if(!c.cuts) c.cuts=scaleOf(c).map(r=>r.slice()); const v=num(t.value); if(v!=null) c.cuts[+t.dataset.i][+t.dataset.col]=v; }
   else if(f==='catname'){ c.cats[+t.dataset.k].name=t.value||'Category'; }
-  else if(f==='catrule'){ const k=c.cats[+t.dataset.k]; k.rule=t.value; if(k.rule==='best'&&!k.n) k.n=Math.max(1,k.items.filter(i=>!i.opt).length-1); if(k.rule==='cap'&&!k.cap) k.cap=0.8; save(); render(true); return; }
+  else if(f==='catrule'){ const k=c.cats[+t.dataset.k]; k.rule=t.value; if(k.rule==='best'&&!k.n) k.n=Math.max(1,k.items.filter(i=>!i.opt).length-1); if(k.rule==='cap'&&!(k.capPts>0)) k.capPts=Math.max(1,Math.round(k.items.reduce((t,i)=>t+(i.p||0),0)*0.8)); save(); render(true); return; }
   else if(f==='catdrop'){ c.cats[+t.dataset.k].drop=Math.max(0,Math.floor(num(t.value)||0)); }
   else if(f==='catn'){ c.cats[+t.dataset.k].n=Math.max(1,Math.floor(num(t.value)||1)); }
-  else if(f==='catcap'){ const v=num(t.value); c.cats[+t.dataset.k].cap=(v>0?v/100:0.8); }
+  else if(f==='catcapp'){ const v=num(t.value); if(v>0) c.cats[+t.dataset.k].capPts=v; }
   else if(f==='catrp'){ c.cats[+t.dataset.k].rp=t.checked; save(); render(true); return; }
   else if(f==='qbonus'){ c.cats[+t.dataset.k].bonus=num(t.value)||0; }
   else if(f==='ccurve'){ c.curve=num(t.value)||0; }

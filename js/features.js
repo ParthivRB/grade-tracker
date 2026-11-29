@@ -477,7 +477,7 @@ function quickRule(c,k,ki){
   if(r==='avg'||r==='sum') main=step('qdropn','Drop lowest',k.drop||0)+step('qhin','Drop highest',k.dropHi||0)+curve
     +'<label class="qsw"><input type="checkbox" class="swi" data-f="catrp" '+base+(k.rp?' checked':'')+'><i></i><span>Final replaces lowest</span></label>';
   else if(r==='best') main=step('qbestn','Count the best',(k.n||real)+' of '+real)+curve;
-  else if(r==='cap') main='<span class="qlab strong">Full credit at '+Math.round((k.cap||0.8)*100)+'% of points</span>'+curve;
+  else if(r==='cap') main='<span class="qlab strong">Full credit at '+trim(String(k.capPts||0))+' points</span>'+curve;
   else if(r==='swap') main='<span class="qlab strong">Optional items replace your lowest</span>'+curve;
   const open=editing||openCats.has(c.id+':'+ki);
   return '<div class="qrule">'+main+(editing?'':'<button type="button" class="qmore'+(open?' on':'')+'" data-act="catopts" '+base+'>'+(open?'Done':'Scoring type')+'</button>')+'</div>';
@@ -503,7 +503,7 @@ function catEdit(c,k,ki){
   let extra='';
   if(r==='avg'||r==='sum') extra='<label>Drop lowest <input type="number" min="0" step="1" data-f="catdrop" '+base+' value="'+(k.drop||0)+'"></label><label class="chk"><input type="checkbox" data-f="catrp" '+base+(k.rp?' checked':'')+'> Allow items to replace the lowest</label>';
   else if(r==='best') extra='<label>Count the best <input type="number" min="1" step="1" data-f="catn" '+base+' value="'+(k.n||1)+'"> of '+k.items.length+'</label>';
-  else if(r==='cap') extra='<label>Full credit at <input type="number" min="1" step="any" data-f="catcap" '+base+' value="'+(Math.round((k.cap||0.8)*1000)/10)+'"> % of points</label>';
+  else if(r==='cap') extra='<label>Full credit at <input type="number" min="1" step="any" data-f="catcapp" '+base+' value="'+(k.capPts||'')+'"> points</label>';
   else if(r==='swap') extra='<span class="hint">Mark items “Optional” below. They replace your lowest regular score when higher.</span>';
   return '<div class="catedit"><label>Scoring <select data-f="catrule" '+base+'>'+op('avg','Average of scores')+op('sum','Total points')+op('best','Only the best N count')+op('cap','Capped points')+op('swap','Optional items replace lowest')+'</select></label>'+extra+del+'</div>';
 }
