@@ -199,7 +199,7 @@ function secPts(k){
   k.items.forEach(it=>{ if(it.opt) return; const pp=+it.p||0; all+=pp; const v=(it.w!=null)?it.w:it.e; if(v!=null){ e+=+v||0; p+=pp; } });
   return {e:e,p:p,all:all};
 }
-function secPtsHtml(k,c){ if(c&&showPts(c)) return ''; const t=secPts(k); const f=x=>trim(String(+x.toFixed(2))); return '<span class="cpts" title="Points earned out of points graded so far. '+f(t.all)+' possible in total.">'+f(t.e)+' / '+f(t.p)+' pts'+(t.p<t.all?'<small> of '+f(t.all)+'</small>':'')+'</span>'; }
+function secPtsHtml(k,c){ const t=secPts(k); const f=x=>trim(String(+x.toFixed(2))); return '<span class="cpts" title="Points earned out of points graded so far. '+f(t.all)+' possible in total.">'+f(t.e)+' / '+f(t.p)+' pts'+(t.p<t.all?'<small> of '+f(t.all)+'</small>':'')+'</span>'; }
 function courseView(c){
   const cats=c.cats.map((k,ki)=>{
     const meta=c.pooled
