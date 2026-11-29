@@ -154,8 +154,8 @@ function canvasWalk(p,opts){
     if(e.target===ov){ close(true); return; }
     const b=e.target.closest('[data-w]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return; const a=b.dataset.w, st=steps[idx];
     if(a==='x') close(true);
-    else if(a==='skip'){ st.on=false; idx++; draw(); }
-    else if(a==='add'){ st.on=true; idx++; draw(); }
+    else if(a==='skip'){ st.on=false; if(!st.fixed){ const k=cvSkipGet(); k.c.add(host+'|'+st.pc.id); cvSkipSave(k); } idx++; draw(); }
+    else if(a==='add'){ st.on=true; { const k=cvSkipGet(); if(k.c.delete(host+'|'+st.pc.id)) cvSkipSave(k); } idx++; draw(); }
     else if(a==='classonly'){ visible(st).forEach(function(v){ v.its.forEach(function(x){ st.ex.add(x.a.id); }); }); st.on=true; idx++; draw(); }
     else if(a==='allclasses'){
       steps.forEach(function(s){

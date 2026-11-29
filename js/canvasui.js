@@ -125,7 +125,7 @@ function canvasIngest(d,o){
   const cfg=cvCfg(); if(cfg&&cfg.off&&!o.force) return;
   const linked=W.sems.some(function(se){ return se.courses.some(function(c){ return c.cv; }); });
   if(!o.force&&cfg&&linked&&cfg.id===d.id){ cvRecheck(); return; }
-  let p=canvasClean(d.payload); if(!p) return; if(!o.force) p=cvSkipFilter(p); if(!p.courses.length) return;
+  let p=canvasClean(d.payload); if(!p) return; p=cvSkipFilter(p); if(!p.courses.length){ if(o.force) cvToast('Nothing new from Canvas. Skipped items stay skipped.','OK',function(){}); return; }
   if(o.force){ canvasWalk(p,{}); return; }
   if(!cfg||!linked){ canvasReview(p,{first:true,id:d.id,at:d.at}); return; }
   cfg.id=d.id; cfg.last=d.at||Date.now(); cfg.host=p.host||cfg.host; cvSave(cfg);
