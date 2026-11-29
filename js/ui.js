@@ -274,15 +274,15 @@ function mount(id,html){ const h=$(id); if(h&&!h.firstChild) h.innerHTML=html; r
 function updateSum(c){
   const h=mount('#sum',sumHtml(c)); if(!h) return;
   const cur=courseRes(c,'cur'), wi=courseRes(c,'whatif'), q=k=>h.querySelector('[data-s="'+k+'"]');
-  setTxt(q('cL'),letterOf(c,cur.pct)); showPts(c)?setTxt(q('cP'),gradeS(c,cur.pct)):tweenPct(q('cP'),cur.pct);
+  setTxt(q('cL'),letterOf(c,cur.pct)); tweenPct(q('cP'),cur.pct);
   setTxt(q('cH'),Math.round(cur.progress*100)+'% of the grade is in');
-  setTxt(q('wL'),letterOf(c,wi.pct)); showPts(c)?setTxt(q('wP'),gradeS(c,wi.pct)):tweenPct(q('wP'),wi.pct);
+  setTxt(q('wL'),letterOf(c,wi.pct)); tweenPct(q('wP'),wi.pct);
   q('bar').style.width=Math.round(cur.progress*100)+'%';
 }
 function updateProj(c){
   const h=mount('#projsum',projHtml(c)); if(!h) return;
   const pr=courseRes(c,'proj'), q=k=>h.querySelector('[data-s="'+k+'"]');
-  setTxt(q('pL'),letterOf(c,pr.pct)); showPts(c)?setTxt(q('pP'),gradeS(c,pr.pct)):tweenPct(q('pP'),pr.pct);
+  setTxt(q('pL'),letterOf(c,pr.pct)); tweenPct(q('pP'),pr.pct);
 }
 
 /* ---------- render + refresh ---------- */
@@ -652,7 +652,7 @@ function newClassModal(){
     +'<div class="two"><label class="f">Code (optional)<input name="code" type="text" placeholder="CHEM 0310"></label><label class="f">Professor (optional)<input name="prof" type="text" placeholder="Dr. Smith"></label></div>'
     +'<label class="f">Credits<input name="credits" type="number" step="0.5" min="0" placeholder="3"></label>'
     +'<label class="f">How is it graded?<select name="kind"><option value="weighted">Weighted categories (homework 30%, exams 70%…)</option><option value="points">Total points</option></select></label>'
-    +'<div class="two"><label class="f">Show grade as<select name="show"><option value="pct">Percent</option><option value="pts">Points</option></select></label><label class="f">Out of (if points)<input name="total" type="number" step="any" min="1" placeholder="100"></label></div>'
+    +'<div class="two"><label class="f">Sections shown in<select name="show"><option value="pct">Percent</option><option value="pts">Points</option></select></label><label class="f">Out of (if points)<input name="total" type="number" step="any" min="1" placeholder="100"></label></div>'
     +'<label class="f">Start with<select name="tpl"><option value="hmf">Homework, Midterm, Final</option><option value="blank">One blank category</option></select></label>'
     +'<label class="swrow"><span>Count in GPA<small style="display:block;font-weight:500;font-size:12.5px;color:var(--mut);margin-top:2px">Turn off for pass/fail or audit classes.</small></span><input type="checkbox" class="swi" name="gpa" id="ncGpa" checked><i></i></label>'
     +'<label class="swrow" id="ncTrack" style="display:none"><span>Track grades<small style="display:block;font-weight:500;font-size:12.5px;color:var(--mut);margin-top:2px">Turn off to hide scores and grades completely.</small></span><input type="checkbox" class="swi" name="grades" checked><i></i></label>',
