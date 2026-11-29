@@ -352,7 +352,8 @@ function courseRes(c,mode,fill){
     const w=k.w||0; tw+=w;
     const real=k.items.filter(it=>!it.opt);
     const entered=real.filter(it=>it.e!=null&&it.p>0).length;
-    const denom=Math.max(1,Math.min(real.length,k.rule==='best'?(k.n||real.length):(((k.drop>0||k.dropHi>0)&&(k.rule==='avg'||k.rule==='sum'))?real.length-(k.drop||0)-(k.dropHi||0):real.length)));
+    const missed=real.filter(it=>it.e==null&&it.d&&it.d<TODAY).length;
+    const denom=Math.max(1,Math.min(real.length,k.rule==='best'?(real.length-missed):(((k.drop>0||k.dropHi>0)&&(k.rule==='avg'||k.rule==='sum'))?real.length-(k.drop||0)-(k.dropHi||0):real.length)));
     pw+=w*Math.min(1,entered/denom);
     const r=catRes(k,mode,fill);
     if(r){ catPcts[c.cats.indexOf(k)]=r.pct; }

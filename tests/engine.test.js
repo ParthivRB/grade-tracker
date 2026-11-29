@@ -172,5 +172,13 @@ T('needed: reports the score required on the remaining work', () => {
   is(out.kind, 'over');
 });
 
+T('best-of: a pending exam still counts as grade not yet in', () => {
+  const its = [{ n: 'E1', p: 100, e: 80, d: '2020-01-01' }, { n: 'E2', p: 100, e: 90, d: '2020-02-01' }, { n: 'E3', p: 100, e: 85, d: '2020-03-01' }, { n: 'Final', p: 100, e: null }];
+  const c = course({ cats: [cat('Exams', 100, 'best', its, { n: 3 })] });
+  ctx.__c = c; near(run('courseRes(__c,"cur").progress'), 0.75);
+  its[3].d = '2020-04-01'; const c2 = course({ cats: [cat('Exams', 100, 'best', its, { n: 3 })] });
+  ctx.__c = c2; near(run('courseRes(__c,"cur").progress'), 1);
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
