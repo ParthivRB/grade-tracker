@@ -1602,3 +1602,4 @@ body.calview .cvfab{display:none}
   .cvfab{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:7px 11px 7px 9px}
   .cvprog{bottom:auto}
 }
+.syncsteps>li{margin-bottom:8px}.syncsteps ul{margin:6px 0 0;padding-left:18px;list-style:disc}.syncsteps ul li{margin:2px 0}.syncsteps a{color:var(--blue);font-weight:700}

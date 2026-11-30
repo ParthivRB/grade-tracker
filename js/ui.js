@@ -401,9 +401,16 @@ function syncHtml(){
     +'<div class="addrow" style="padding-left:0"><button class="btn pri" data-act="syncnow">Sync now</button><button class="btn" data-act="syncoff">Disconnect this device</button></div><div class="sub" id="syncmsg"></div></details>';
   return '<details class="sync"><summary>Automatic sync (advanced)</summary>'
     +'<p class="sub">Keep your phone and computer in step through a private GitHub repo that only you can see. Nothing is sent anywhere until you connect.</p>'
-    +'<ol class="steps"><li>On GitHub, create a new <b>private</b> repo, for example <code>grade-data</code>.</li>'
-    +'<li>Go to GitHub, Settings, Developer settings, Fine-grained tokens. Make a token for <b>only that repo</b> with <b>Contents: Read and write</b>.</li>'
-    +'<li>Paste the repo and the token below. Do the same on your other device with the same repo and token.</li></ol>'
+    +'<ol class="steps syncsteps">'
+    +'<li><b>Make a private repo.</b> <a href="https://github.com/new" target="_blank" rel="noopener">Open github.com/new</a>. Name it <code>grade-data</code>, choose <b>Private</b>, then press <b>Create repository</b>.</li>'
+    +'<li><b>Make a token.</b> <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Open the token page</a>. (Or on GitHub: your profile picture, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.)<ul>'
+    +'<li>Token name: <code>Tally</code></li>'
+    +'<li>Expiration: pick <b>No expiration</b> (or a long one, since sync stops when it ends)</li>'
+    +'<li>Repository access: <b>Only select repositories</b>, then choose <code>grade-data</code></li>'
+    +'<li>Permissions: press <b>Add permissions</b>, pick <b>Contents</b>, and set it to <b>Read and write</b></li>'
+    +'<li>Press <b>Generate token</b> at the bottom</li></ul></li>'
+    +'<li><b>Copy the token now.</b> It starts with <code>github_pat_</code> and GitHub only shows it once. If you lose it, open the token and press Regenerate.</li>'
+    +'<li><b>Paste both below.</b> Type your repo as <code>your-username/grade-data</code>, paste the token, and press Connect. Do the same on your other device with the same repo and token.</li></ol>'
     +'<div class="syncf"><input type="text" id="syncRepo" placeholder="your-username/grade-data" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub repo"><input type="password" id="syncTok" placeholder="github_pat_…" autocomplete="off" aria-label="GitHub token"><button class="btn pri" data-act="syncconnect">Connect</button></div>'
     +'<p class="sub">The token is stored only in this browser, so keep it limited to that one repo. If you ever lose a device, revoke the token on GitHub.</p><div class="sub" id="syncmsg"></div></details>';
 }
