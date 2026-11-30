@@ -107,8 +107,9 @@ function canvasWalk(p,opts){
               +'<select data-w="pl" data-a="'+esc(a.id)+'" aria-label="Section for '+esc(a.n)+'">'+names.map(function(n){ return '<option value="'+esc(n)+'"'+(cvKey(n)===cvKey(L.name)?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>';
           }).join(''):'<div class="cwdrop">Drop here</div>')+'</div>';
       }).join('');
-    const canAdd=(!st.real&&!tgt)||chosen>0||(st.real&&!total);
-    const verb=tgt?'Update this class':'Add this class';
+    const canAdd=true;
+    const none=total>0&&chosen===0;
+    const verb=none?(tgt?'Leave these out':'Add class, no assignments'):(tgt?'Update this class':'Add this class');
     return '<div class="cvc cwc2" role="dialog" aria-modal="true" aria-label="Review Canvas class '+(idx+1)+' of '+steps.length+'">'
       +'<div class="cwtop">'+dots()+'<button type="button" class="cwx" data-w="x" aria-label="Close">×</button></div>'
       +'<div class="cvh"><div><small class="cwk">Class '+(idx+1)+' of '+steps.length+'</small><h3>'+esc(st.pc.name)+'</h3><small>'+esc(st.pc.code)+(st.pc.term?' · '+esc(st.pc.term):'')+(st.pc.cs!=null?' · Canvas shows <b>'+f1(st.pc.cs)+'%</b>':'')+'</small></div></div>'
@@ -116,7 +117,7 @@ function canvasWalk(p,opts){
       +'<div class="cwlist">'+body+'</div>'
       +(!tgt?'<div class="cwlinks"><button type="button" class="cwlink" data-w="classonly">Add this class, skip its assignments</button>'+(steps.filter(function(x){ return !x.fixed; }).length>1?'<button type="button" class="cwlink" data-w="allclasses">Add every new class without assignments</button>':'')+'</div>':'')
       +(hidden?'<div class="cwnote">'+hidden+' assignment'+(hidden===1?'':'s')+' already in Tally, left as is.</div>':'')
-      +'<div class="cva">'+(idx>0?'<button type="button" class="wbtn ghost" data-w="back">Back</button>':'')+'<button type="button" class="wbtn ghost" data-w="skip">Skip this class</button><button type="button" class="wbtn" data-w="add"'+(canAdd?'':' disabled')+'>'+verb+(total?' · '+chosen:'')+'</button></div></div>';
+      +'<div class="cva">'+(idx>0?'<button type="button" class="wbtn ghost" data-w="back">Back</button>':'')+'<button type="button" class="wbtn ghost" data-w="skip">Skip this class</button><button type="button" class="wbtn" data-w="add"'+(canAdd?'':' disabled')+'>'+verb+(total&&!none?' · '+chosen:'')+'</button></div></div>';
   }
   function summaryHtml(){
     const yes=steps.filter(function(s){ return s.on; });
@@ -160,8 +161,8 @@ function canvasWalk(p,opts){
     if(e.target===ov){ close(true); return; }
     const b=e.target.closest('[data-w]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return; const a=b.dataset.w, st=steps[idx];
     if(a==='x') close(true);
-    else if(a==='skip'){ st.on=false; if(!st.fixed){ const k=cvSkipGet(); k.c.add(host+'|'+st.pc.id); cvSkipSave(k); } idx++; draw(); }
-    else if(a==='add'){ st.on=true; { const k=cvSkipGet(); if(k.c.delete(host+'|'+st.pc.id)) cvSkipSave(k); } keepStep(st); idx++; draw(); }
+    else if(a==='skip'){ st.on=false; { const k=cvSkipGet(); if(!st.fixed) k.c.add(host+'|'+st.pc.id); else visible(st).forEach(function(v){ v.its.forEach(function(x){ k.i.add(host+'|'+x.a.id); }); }); cvSkipSave(k); } idx++; draw(); }
+    else if(a==='add'){ st.on=true; { const k=cvSkipGet(); if(k.c.delete(host+'|'+st.pc.id)) cvSkipSave(k); } keepStep(st); if(st.fixed&&!visible(st).some(function(v){ return v.its.some(function(x){ return !st.ex.has(x.a.id); }); })) st.on=false; idx++; draw(); }
     else if(a==='classonly'){ visible(st).forEach(function(v){ v.its.forEach(function(x){ st.ex.add(x.a.id); }); }); st.on=true; keepStep(st); idx++; draw(); }
     else if(a==='allclasses'){
       steps.forEach(function(s){
