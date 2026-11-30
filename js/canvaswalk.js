@@ -150,17 +150,23 @@ function canvasWalk(p,opts){
     else if(t.dataset.w==='grp'){ const L=layout(st,visible(st),sectionNames(st)).find(function(o){ return o.key===cvKey(t.dataset.sec); }); if(L) L.its.forEach(function(x){ if(t.checked) st.ex.delete(x.a.id); else st.ex.add(x.a.id); }); }
     draw();
   });
+  /* assignments left out of a class are remembered right away, so later syncs only bring the new ones */
+  const keepStep=function(st){
+    const k=cvSkipGet();
+    visible(st).forEach(function(v){ v.its.forEach(function(x){ const key=host+'|'+x.a.id; if(st.ex.has(x.a.id)) k.i.add(key); else k.i['delete'](key); }); });
+    cvSkipSave(k);
+  };
   ov.addEventListener('click',function(e){
     if(e.target===ov){ close(true); return; }
     const b=e.target.closest('[data-w]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return; const a=b.dataset.w, st=steps[idx];
     if(a==='x') close(true);
     else if(a==='skip'){ st.on=false; if(!st.fixed){ const k=cvSkipGet(); k.c.add(host+'|'+st.pc.id); cvSkipSave(k); } idx++; draw(); }
-    else if(a==='add'){ st.on=true; { const k=cvSkipGet(); if(k.c.delete(host+'|'+st.pc.id)) cvSkipSave(k); } idx++; draw(); }
-    else if(a==='classonly'){ visible(st).forEach(function(v){ v.its.forEach(function(x){ st.ex.add(x.a.id); }); }); st.on=true; idx++; draw(); }
+    else if(a==='add'){ st.on=true; { const k=cvSkipGet(); if(k.c.delete(host+'|'+st.pc.id)) cvSkipSave(k); } keepStep(st); idx++; draw(); }
+    else if(a==='classonly'){ visible(st).forEach(function(v){ v.its.forEach(function(x){ st.ex.add(x.a.id); }); }); st.on=true; keepStep(st); idx++; draw(); }
     else if(a==='allclasses'){
       steps.forEach(function(s){
         if(s.fixed){ s.on=false; return; }
-        visible(s).forEach(function(v){ v.its.forEach(function(x){ s.ex.add(x.a.id); }); }); s.on=true;
+        visible(s).forEach(function(v){ v.its.forEach(function(x){ s.ex.add(x.a.id); }); }); s.on=true; keepStep(s);
       });
       idx=steps.length; draw();
     }
