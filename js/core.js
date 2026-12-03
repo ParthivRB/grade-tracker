@@ -11,7 +11,7 @@ const LETTERS=['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'];
 const GPAOF={'A+':4,'A':4,'A-':3.75,'B+':3.25,'B':3,'B-':2.75,'C+':2.25,'C':2,'C-':1.75,'D+':1.25,'D':1,'D-':0.75,'F':0};
 
 /* ---------- earlier semesters ---------- */
-let PRIOR=[], PRIOR_CR=0, PRIOR_QP=0, OLD_PCT={}, OLD_X=[], HIST={};
+let PRIOR=[], PRIOR_CR=0, PRIOR_EXTRA=0, PRIOR_QP=0, OLD_PCT={}, OLD_X=[], HIST={};
 function setHistory(src){
   const ok=a=>Array.isArray(a)&&a.every(t=>t&&Array.isArray(t.c));
   PRIOR=(src&&ok(src.prior))?src.prior:[];
@@ -266,8 +266,9 @@ function semsBefore(){
 function refreshPrior(){
   let cr=PRIOR.reduce((a,t)=>a+t.c.reduce((b,x)=>b+x[1],0),0), qp=PRIOR.reduce((a,t)=>a+t.c.reduce((b,x)=>b+x[1]*x[2],0),0);
   if(W.base&&W.base.cr>0&&typeof W.base.gpa==='number'){ cr+=W.base.cr; qp+=W.base.cr*W.base.gpa; }
-  semsBefore().forEach(sm=>{ const t=semTotals(sm); cr+=t.cr; qp+=t.qp; });
-  PRIOR_CR=cr; PRIOR_QP=qp;
+  let extra=0;
+  semsBefore().forEach(sm=>{ const t=semTotals(sm); cr+=t.cr; qp+=t.qp; extra+=sm.courses.reduce((a,c)=>a+(c.credits>0?c.credits:0),0)-t.cr; });
+  PRIOR_CR=cr; PRIOR_QP=qp; PRIOR_EXTRA=Math.max(0,extra); /* credits in earlier semesters that have no grade yet: they count toward the credit total, not the GPA */
 }
 function nextColor(){
   const used=new Set(S?S.courses.map(c=>(ACC.cls[c.id]||c.color||'').toLowerCase()):[]);

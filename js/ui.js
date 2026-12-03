@@ -53,7 +53,7 @@ function heroHtml(){
     +(gp.cr?'<p class="sub">'+gp.cr+' credits counted</p>':'<div class="after">Add credits in the GPA section to see a what-if GPA for this semester.</div>')
     +'</div></section>';
   return '<section class="hero"><div class="hl"><div class="lab">Cumulative GPA</div><div class="gnum">'+g2(PRIOR_QP/PRIOR_CR)+'</div>'
-    +'<p class="sub">'+(gp.all?gp.all+' credits this semester':'No credits set this semester')+' · '+(PRIOR_CR+gp.all+(W.transfer||0))+' total</p>'
+    +'<p class="sub">'+(gp.all?gp.all+' credits this semester':'No credits set this semester')+' · '+(PRIOR_CR+PRIOR_EXTRA+gp.all+(W.transfer||0))+' total</p>'
     +(gp.cr?'<div class="after"><b>'+g2(gp.cum)+'</b> with your what-ifs</div>':'<div class="after">'+(gp.all?'Enter some scores to see a what-if GPA for this semester.':'Add credits in the GPA section to see a what-if GPA for this semester.')+'</div>')
     +'</div><div class="hc">'+chartSvg(cumPoints(gp))+'</div></section>';
 }

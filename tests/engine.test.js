@@ -215,6 +215,16 @@ T('cumulative GPA counts an earlier semester even if it was added after the curr
   is(run('semsBefore().map(x=>x.id).join()'), 'ju2');
   is(run('PRIOR_CR'), 8);
 });
+T('credits in an earlier semester with no grades yet count toward the total, not the GPA', () => {
+  const g = (n, e) => ({ name: n, credits: 17, cats: [cat('All', 100, 'avg', items(e))] });
+  ctx.__w = { v: 3, active: 'sen', ts: 0, sems: [
+    { id: 'now', name: 'Fall 2026', start: '2026-08-20', done: false, courses: [g('A', 95)], gpaPick: {} },
+    { id: 'nxt', name: 'Spring 2027', start: '2027-01-10', done: false, courses: [g('B', null)], gpaPick: {} },
+    { id: 'sen', name: 'Fall 2027', start: '2027-08-20', done: false, courses: [], gpaPick: {} },
+  ] };
+  run('W=loadAny(JSON.parse(JSON.stringify(__w))); S=W.sems[2]; W.active="sen"; PRIOR=[]; refreshPrior();');
+  is(run('PRIOR_CR'), 17); is(run('PRIOR_EXTRA'), 17);
+});
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
