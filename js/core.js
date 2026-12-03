@@ -246,10 +246,27 @@ function semTotals(sm){
   });
   return {cr:cr,qp:qp};
 }
+/* which semesters come before the one you're on: by start date, else by the term in the name (Fall 2025), else finished-vs-current, else the order they were made */
+function semStamp(sm){
+  if(sm.start){ const t=Date.parse(sm.start); if(!isNaN(t)) return t; }
+  const n=String(sm.name||'').toLowerCase(), y=n.match(/(20\d\d)/), t=n.match(/winter|spring|summer|fall|autumn/);
+  if(y&&t) return Date.UTC(+y[1],{winter:0,spring:2,summer:5,fall:8,autumn:8}[t[0]],1);
+  return null;
+}
+function semsBefore(){
+  const act=W.sems.find(x=>x.id===W.active); if(!act) return [];
+  const ai=W.sems.indexOf(act), as=semStamp(act);
+  return W.sems.map((sm,i)=>({sm:sm,i:i,k:semStamp(sm)})).filter(x=>{
+    if(x.sm===act) return false;
+    if(x.k!=null&&as!=null&&x.k!==as) return x.k<as;
+    if(!!x.sm.done!==!!act.done) return !!x.sm.done;
+    return x.i<ai;
+  }).sort((a,b)=>(a.k!=null&&b.k!=null&&a.k!==b.k)?a.k-b.k:a.i-b.i).map(x=>x.sm);
+}
 function refreshPrior(){
   let cr=PRIOR.reduce((a,t)=>a+t.c.reduce((b,x)=>b+x[1],0),0), qp=PRIOR.reduce((a,t)=>a+t.c.reduce((b,x)=>b+x[1]*x[2],0),0);
   if(W.base&&W.base.cr>0&&typeof W.base.gpa==='number'){ cr+=W.base.cr; qp+=W.base.cr*W.base.gpa; }
-  const ai=W.sems.findIndex(x=>x.id===W.active); W.sems.forEach((sm,i)=>{ if(i<ai){ const t=semTotals(sm); cr+=t.cr; qp+=t.qp; } });
+  semsBefore().forEach(sm=>{ const t=semTotals(sm); cr+=t.cr; qp+=t.qp; });
   PRIOR_CR=cr; PRIOR_QP=qp;
 }
 function nextColor(){

@@ -201,5 +201,20 @@ T('best-of: a pending exam still counts as grade not yet in', () => {
   ctx.__c = c2; near(run('courseRes(__c,"cur").progress'), 1);
 });
 
+T('cumulative GPA counts an earlier semester even if it was added after the current one', () => {
+  const cl = (n) => ({ name: n, credits: 4, cats: [cat('All', 100, 'avg', items(95))] });
+  ctx.__w = {
+    v: 3, active: 'sen', ts: 0,
+    sems: [
+      { id: 'sen', name: 'Senior Semester', done: false, courses: [cl('A')], gpaPick: {} },
+      { id: 'ju2', name: 'Junior Spring', done: true, courses: [cl('B'), cl('C')], gpaPick: {} },
+      { id: 'next', name: 'Grad Semester', done: false, start: '2030-01-10', courses: [cl('D')], gpaPick: {} },
+    ],
+  };
+  run('W=loadAny(JSON.parse(JSON.stringify(__w))); S=W.sems[0]; W.active="sen"; PRIOR=[]; refreshPrior();');
+  is(run('semsBefore().map(x=>x.id).join()'), 'ju2');
+  is(run('PRIOR_CR'), 8);
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

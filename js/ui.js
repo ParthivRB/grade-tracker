@@ -16,7 +16,7 @@ function cumPoints(gp){
   let cr=0,qp=0; const pts=[];
   if(W.base&&W.base.cr>0&&typeof W.base.gpa==='number'){ cr=W.base.cr; qp=cr*W.base.gpa; pts.push({l:'Before',v:W.base.gpa}); }
   PRIOR.forEach(function(t,pi){ t.c.forEach(x=>{cr+=x[1];qp+=x[1]*x[2];}); if(cr) pts.push({l:t.short||t.t,v:qp/cr,k:'p'+pi}); });
-  const ai=W.sems.findIndex(x=>x.id===W.active); W.sems.forEach((sm,i)=>{ if(i<ai){ const t=semTotals(sm); if(t.cr){ cr+=t.cr; qp+=t.qp; pts.push({l:sm.short||sm.name,v:qp/cr,k:'s'+sm.id}); } } });
+  semsBefore().forEach(sm=>{ const t=semTotals(sm); if(t.cr){ cr+=t.cr; qp+=t.qp; pts.push({l:sm.short||sm.name,v:qp/cr,k:'s'+sm.id}); } });
   if(gp&&gp.cr) pts.push({l:S.short||S.name,v:gp.cum,proj:true,k:'s'+W.active});
   else if(pts.length) pts.push({l:S.short||S.name,v:pts[pts.length-1].v,proj:true,k:'s'+W.active});
   return pts;
