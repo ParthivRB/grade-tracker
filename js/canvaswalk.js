@@ -1,7 +1,7 @@
 "use strict";
 /* Tally: walk through what Canvas found, one class at a time.
    For each class you choose where it goes, which assignments you want, and which section each one lands in.
-   Nothing is written until the last screen. */
+   Nothing is written until the last screen. Skip leaves things for later; the trash button deletes them until you bring them back. */
 
 function canvasReview(p,opts){ return canvasWalk(p,opts); }
 
@@ -40,6 +40,7 @@ function walkPc(st){
   return Object.assign({},pc,{groups:groups});
 }
 
+const TRASH='<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6M8.5 9v4M11.5 13V9"/></svg>';
 const GRIP='<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>';
 /* sections as the user sees them: every section name, each holding the assignments currently placed in it */
 function layout(st,vis,names){
@@ -52,18 +53,19 @@ function canvasWalk(p,opts){
   if(typeof tourClose==='function') tourClose(true);
   const old=document.getElementById('cvOv'); if(old) old.remove();
   const host=p.host||'Canvas';
-  const used=new Set();
+  const used=new Set(), gone=new Set(), LATER=cvSkipGet();
   let steps=p.courses.map(function(pc){
     const lk=canvasFindLinked(W.sems,pc,host);
     const sug=lk?lk.id:canvasSuggest(S.courses,pc,host,used);
     const real=pc.groups.some(function(g){ return g.items.some(cvUsable); });
-    return {pc:pc,sel:sug||'new',fixed:!!lk,real:real,ex:new Set(),place:{},on:null};
+    const ex=new Set(), later=new Set(); pc.groups.forEach(function(g){ g.items.forEach(function(a){ if(cvUsable(a)&&LATER.i.has(host+'|'+a.id)){ ex.add(a.id); later.add(a.id); } }); });
+    return {pc:pc,sel:sug||'new',fixed:!!lk,real:real,ex:ex,later:later,laterClass:!lk&&LATER.c.has(host+'|'+pc.id),place:{},on:null};
   });
   const target=function(st){ return st.sel==='new'?null:(S.courses.find(function(c){ return c.id===st.sel; })||null); };
   const visible=function(st){
     const tgt=target(st), out=[];
     st.pc.groups.forEach(function(g,gi){
-      const its=[]; g.items.forEach(function(a){ if(!cvUsable(a)) return; const s=walkState(tgt,g,a); if(s!=='same') its.push({a:a,s:s}); });
+      const its=[]; g.items.forEach(function(a){ if(!cvUsable(a)||gone.has(a.id)) return; const s=walkState(tgt,g,a); if(s!=='same') its.push({a:a,s:s}); });
       if(its.length) out.push({g:g,gi:gi,its:its});
     });
     return out;
@@ -104,7 +106,7 @@ function canvasWalk(p,opts){
           +(L.its.length?L.its.map(function(x){
             const a=x.a, off=st.ex.has(a.id);
             return '<div class="cwr'+(off?' off':'')+'" data-id="'+esc(a.id)+'"><button type="button" class="cwgrip" data-w="grip" data-a="'+esc(a.id)+'" aria-label="Drag '+esc(a.n)+' to another section" title="Drag to another section">'+GRIP+'</button><label class="cwi"><input type="checkbox" class="cwc" data-w="it" data-a="'+esc(a.id)+'"'+(off?'':' checked')+'><span class="cwn"><b>'+esc(a.n)+'</b><small>'+(a.e!=null?f1(a.e):'–')+' / '+(a.p!=null?f1(a.p):'–')+' <i class="cwb b-'+x.s+'">'+WALK_LABEL[x.s]+'</i></small></span></label>'
-              +'<select data-w="pl" data-a="'+esc(a.id)+'" aria-label="Section for '+esc(a.n)+'">'+names.map(function(n){ return '<option value="'+esc(n)+'"'+(cvKey(n)===cvKey(L.name)?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>';
+              +'<span class="cwsd"><select data-w="pl" data-a="'+esc(a.id)+'" aria-label="Section for '+esc(a.n)+'">'+names.map(function(n){ return '<option value="'+esc(n)+'"'+(cvKey(n)===cvKey(L.name)?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select><button type="button" class="cwdel" data-w="del" data-a="'+esc(a.id)+'" aria-label="Delete '+esc(a.n)+'" title="Delete this assignment until you bring it back">'+TRASH+'</button></span></div>';
           }).join(''):'<div class="cwdrop">Drop here</div>')+'</div>';
       }).join('');
     const canAdd=true;
@@ -113,20 +115,21 @@ function canvasWalk(p,opts){
     return '<div class="cvc cwc2" role="dialog" aria-modal="true" aria-label="Review Canvas class '+(idx+1)+' of '+steps.length+'">'
       +'<div class="cwtop">'+dots()+'<button type="button" class="cwx" data-w="x" aria-label="Close">×</button></div>'
       +'<div class="cvh"><div><small class="cwk">Class '+(idx+1)+' of '+steps.length+'</small><h3>'+esc(st.pc.name)+'</h3><small>'+esc(st.pc.code)+(st.pc.term?' · '+esc(st.pc.term):'')+(st.pc.cs!=null?' · Canvas shows <b>'+f1(st.pc.cs)+'%</b>':'')+'</small></div></div>'
-      +where+showRow+warn
+      +(st.laterClass?'<div class="cwnote">You left this class for later.</div>':'')+where+showRow+warn
       +'<div class="cwlist">'+body+'</div>'
-      +(!tgt?'<div class="cwlinks"><button type="button" class="cwlink" data-w="classonly">Add this class, skip its assignments</button>'+(steps.filter(function(x){ return !x.fixed; }).length>1?'<button type="button" class="cwlink" data-w="allclasses">Add every new class without assignments</button>':'')+'</div>':'')
+      +(!tgt?'<div class="cwlinks"><button type="button" class="cwlink" data-w="classonly">Add this class, leave its assignments for later</button>'+(steps.filter(function(x){ return !x.fixed; }).length>1?'<button type="button" class="cwlink" data-w="allclasses">Add every new class without assignments</button>':'')+'</div>':'')
+      +(st.later.size?'<div class="cwnote">'+st.later.size+' left for later, unchecked. Check what you want, or press the trash to delete.</div>':'')
       +(hidden?'<div class="cwnote">'+hidden+' assignment'+(hidden===1?'':'s')+' already in Tally, left as is.</div>':'')
-      +'<div class="cva">'+(idx>0?'<button type="button" class="wbtn ghost" data-w="back">Back</button>':'')+'<button type="button" class="wbtn ghost" data-w="skip">Skip this class</button><button type="button" class="wbtn" data-w="add"'+(canAdd?'':' disabled')+'>'+verb+(total&&!none?' · '+chosen:'')+'</button></div></div>';
+      +'<div class="cva">'+(idx>0?'<button type="button" class="wbtn ghost" data-w="back">Back</button>':'')+'<button type="button" class="wbtn ghost cwdc" data-w="delclass" title="Delete this class until you bring it back">Delete</button><button type="button" class="wbtn ghost" data-w="skip">'+(st.fixed?'Later':'Skip for now')+'</button><button type="button" class="wbtn" data-w="add"'+(canAdd?'':' disabled')+'>'+verb+(total&&!none?' · '+chosen:'')+'</button></div></div>';
   }
   function summaryHtml(){
     const yes=steps.filter(function(s){ return s.on; });
     return '<div class="cvc cwc2" role="dialog" aria-modal="true" aria-label="Review your choices">'
       +'<div class="cwtop">'+dots()+'<button type="button" class="cwx" data-w="x" aria-label="Close">×</button></div>'
-      +'<div class="cvh"><div><h3>'+(yes.length?'Ready to add':'Nothing chosen')+'</h3><small>'+(yes.length?'Check it over. You can go back to change anything, and Undo works after.':'You skipped every class. Tap Done and they won’t come back, or go back to pick some.')+'</small></div></div>'
+      +'<div class="cvh"><div><h3>'+(yes.length?'Ready to add':'Nothing chosen')+'</h3><small>'+(yes.length?'Check it over. You can go back to change anything, and Undo works after.':'You left every class for later. They stay under the Canvas button until you add or delete them.')+'</small></div></div>'
       +'<div class="cwlist">'+steps.map(function(st,i){
         const tgt=target(st), pc=walkPc(st), s=canvasPreview(tgt,pc,host), bits=st.on?cvBits(s):[];
-        return '<div class="cwsum'+(st.on?'':' off')+'"><div><b>'+esc(st.pc.name)+'</b><small>'+(st.on?(tgt?'Update “'+esc(tgt.name)+'”':'New class')+(bits.length?' · '+esc(bits.join(' · ')):''):'Skipped')+'</small></div><button type="button" class="cwe" data-w="edit" data-i="'+i+'">Change</button></div>';
+        return '<div class="cwsum'+(st.on?'':' off')+'"><div><b>'+esc(st.pc.name)+'</b><small>'+(st.on?(tgt?'Update “'+esc(tgt.name)+'”':'New class')+(bits.length?' · '+esc(bits.join(' · ')):''):'Left for later')+'</small></div><button type="button" class="cwe" data-w="edit" data-i="'+i+'">Change</button></div>';
       }).join('')+'</div>'
       +'<div class="cva"><button type="button" class="wbtn ghost" data-w="back">Back</button><button type="button" class="wbtn" data-w="apply">'+(yes.length?'Add '+yes.length+' class'+(yes.length===1?'':'es'):'Done')+'</button></div></div>';
   }
@@ -143,7 +146,7 @@ function canvasWalk(p,opts){
   document.addEventListener('keydown',kd,true);
   ov.addEventListener('change',function(e){
     const t=e.target, st=steps[idx]; if(!st||!t.dataset.w) return;
-    if(t.dataset.w==='sel'){ st.sel=t.value; st.place={}; st.ex=new Set(); }
+    if(t.dataset.w==='sel'){ st.sel=t.value; st.place={}; st.ex=new Set(st.later); }
     else if(t.dataset.w==='show'){ st.show=t.value; if(t.value==='pts'&&!st.total) st.total=100; }
     else if(t.dataset.w==='total'){ const v=+t.value; if(v>0) st.total=v; return; }
     else if(t.dataset.w==='it'){ if(t.checked) st.ex.delete(t.dataset.a); else st.ex.add(t.dataset.a); }
@@ -161,6 +164,21 @@ function canvasWalk(p,opts){
     if(e.target===ov){ close(true); return; }
     const b=e.target.closest('[data-w]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return; const a=b.dataset.w, st=steps[idx];
     if(a==='x') close(true);
+    else if(a==='del'){
+      const id=b.dataset.a; const d=cvDelGet(); d.i.add(host+'|'+id); cvDelSave(d);
+      const k=cvSkipGet(); if(k.i['delete'](host+'|'+id)) cvSkipSave(k);
+      gone.add(id); st.ex.add(id); cvLog('Deleted an assignment from Canvas','no'); cvRecheck();
+      if(!visible(st).length&&st.real){ st.on=false; idx++; }
+      draw();
+    }
+    else if(a==='delclass'){
+      if(!confirm('Delete “'+st.pc.name+'” from the Canvas review? It stays gone until you press Bring back in the Canvas activity.')) return;
+      const d=cvDelGet(); d.c.add(host+'|'+st.pc.id); visible(st).forEach(function(v){ v.its.forEach(function(x){ d.i.add(host+'|'+x.a.id); }); }); cvDelSave(d);
+      const k=cvSkipGet(); k.c['delete'](host+'|'+st.pc.id); cvSkipSave(k);
+      cvLog('Deleted '+st.pc.name+' from the Canvas review','no'); steps.splice(idx,1); cvRecheck();
+      if(!steps.length){ done=true; close(false); if(typeof cvToast==='function') cvToast('Deleted','OK',function(){}); return; }
+      if(idx>steps.length) idx=steps.length; draw();
+    }
     else if(a==='skip'){ st.on=false; { const k=cvSkipGet(); if(!st.fixed) k.c.add(host+'|'+st.pc.id); else visible(st).forEach(function(v){ v.its.forEach(function(x){ k.i.add(host+'|'+x.a.id); }); }); cvSkipSave(k); } idx++; draw(); }
     else if(a==='add'){ st.on=true; { const k=cvSkipGet(); if(k.c.delete(host+'|'+st.pc.id)) cvSkipSave(k); } keepStep(st); if(st.fixed&&!visible(st).some(function(v){ return v.its.some(function(x){ return !st.ex.has(x.a.id); }); })) st.on=false; idx++; draw(); }
     else if(a==='classonly'){ visible(st).forEach(function(v){ v.its.forEach(function(x){ st.ex.add(x.a.id); }); }); st.on=true; keepStep(st); idx++; draw(); }
@@ -181,10 +199,10 @@ function canvasWalk(p,opts){
       steps.forEach(function(s){
         if(s.on===false&&!s.fixed){ sk.c.add(host+'|'+s.pc.id); nc++; }
         else if(s.on===false){ visible(s).forEach(function(v){ v.its.forEach(function(x){ sk.i.add(host+'|'+x.a.id); ni++; }); }); }
-        else if(s.on){ s.ex.forEach(function(id){ sk.i.add(host+'|'+id); ni++; }); }
+        else if(s.on){ s.ex.forEach(function(id){ if(gone.has(id)) return; sk.i.add(host+'|'+id); ni++; }); }
       });
       cvSkipSave(sk);
-      if(nc||ni) cvLog('Skipped '+(nc?nc+' class'+(nc===1?'':'es'):'')+(nc&&ni?' and ':'')+(ni?ni+' assignment'+(ni===1?'':'s'):'')+'. They won’t be offered again.','no');
+      if(nc||ni) cvLog('Left '+(nc?nc+' class'+(nc===1?'':'es'):'')+(nc&&ni?' and ':'')+(ni?ni+' assignment'+(ni===1?'':'s'):'')+' for later. They stay under the Canvas button.','no');
       done=true; close(false);
       if(rows.length) canvasApply(rows,host);
     }

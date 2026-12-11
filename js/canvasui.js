@@ -125,7 +125,7 @@ function canvasIngest(d,o){
   const cfg=cvCfg(); if(cfg&&cfg.off&&!o.force) return;
   const linked=W.sems.some(function(se){ return se.courses.some(function(c){ return c.cv; }); });
   if(!o.force&&cfg&&linked&&cfg.id===d.id){ cvRecheck(); return; }
-  let p=canvasClean(d.payload); if(!p) return; p=cvSkipFilter(p); if(!p.courses.length){ if(o.force) cvToast('Nothing new from Canvas. Skipped items stay skipped.','OK',function(){}); return; }
+  let p=canvasClean(d.payload); if(!p) return; p=o.force?cvDelFilter(p):cvSkipFilter(p); if(!p.courses.length){ if(o.force) cvToast('Nothing from Canvas to review','OK',function(){}); return; }
   if(o.force){ canvasWalk(p,{}); return; }
   if(!cfg||!linked){ canvasReview(p,{first:true,id:d.id,at:d.at}); return; }
   cfg.id=d.id; cfg.last=d.at||Date.now(); cfg.host=p.host||cfg.host; cvSave(cfg);
@@ -135,34 +135,44 @@ function canvasIngest(d,o){
   cvLog('Canvas has '+(any?cvBits(t).join(' · '):'')+(any&&plan.fresh.length?' and ':'')+(plan.fresh.length?plan.fresh.length+' new class'+(plan.fresh.length===1?'':'es'):'')+', waiting for approval','found');
   cvAsk(p,plan,any);
 }
-/* what you skip stays skipped: classes and assignments you turned down are never offered again */
-const CVSKIP_KEY='tally-canvas-skip';
-function cvSkipGet(){ try{ const o=JSON.parse(localStorage.getItem(CVSKIP_KEY)||'null')||{}; return {c:new Set(o.c||[]),i:new Set(o.i||[])}; }catch(e){ return {c:new Set(),i:new Set()}; } }
-function cvSkipSave(s){ try{ localStorage.setItem(CVSKIP_KEY,JSON.stringify({c:Array.from(s.c),i:Array.from(s.i)})); }catch(e){} }
-function cvSkipCount(){ const s=cvSkipGet(); return s.c.size+s.i.size; }
-function cvSkipFilter(p){
-  const s=cvSkipGet(); if(!p||(!s.c.size&&!s.i.size)) return p;
+/* Skip means "later": it stays in the Canvas review but stops nagging. Delete means gone until you bring it back. */
+const CVDEL_KEY='tally-canvas-del';
+function cvDelGet(){ try{ const o=JSON.parse(localStorage.getItem(CVDEL_KEY)||'null')||{}; return {c:new Set(o.c||[]),i:new Set(o.i||[])}; }catch(e){ return {c:new Set(),i:new Set()}; } }
+function cvDelSave(s){ try{ localStorage.setItem(CVDEL_KEY,JSON.stringify({c:Array.from(s.c),i:Array.from(s.i)})); }catch(e){} }
+function cvDelCount(){ const s=cvDelGet(); return s.c.size+s.i.size; }
+function cvFilterBy(p,s){
+  if(!p||(!s.c.size&&!s.i.size)) return p;
   const host=p.host;
   const courses=p.courses.filter(function(pc){ return !(s.c.has(host+'|'+pc.id)&&!canvasFindLinked(W.sems,pc,host)); }).map(function(pc){
     return Object.assign({},pc,{groups:pc.groups.map(function(g){ return Object.assign({},g,{items:g.items.filter(function(a){ return !s.i.has(host+'|'+a.id); })}); })});
   });
   return Object.assign({},p,{courses:courses});
 }
+/* only what you deleted is hidden: the Canvas button still shows everything you left for later */
+function cvDelFilter(p){ return cvFilterBy(p,cvDelGet()); }
+const CVSKIP_KEY='tally-canvas-skip';
+function cvSkipGet(){ try{ const o=JSON.parse(localStorage.getItem(CVSKIP_KEY)||'null')||{}; return {c:new Set(o.c||[]),i:new Set(o.i||[])}; }catch(e){ return {c:new Set(),i:new Set()}; } }
+function cvSkipSave(s){ try{ localStorage.setItem(CVSKIP_KEY,JSON.stringify({c:Array.from(s.c),i:Array.from(s.i)})); }catch(e){} }
+function cvSkipCount(){ const s=cvSkipGet(); return s.c.size+s.i.size; }
+function cvSkipFilter(p){
+  const a=cvSkipGet(), d=cvDelGet();
+  return cvFilterBy(p,{c:new Set(Array.from(a.c).concat(Array.from(d.c))),i:new Set(Array.from(a.i).concat(Array.from(d.i)))});
+}
 /* the hidden activity log */
 function cvLogOpen(){
   const old=document.getElementById('cvLogOv'); if(old) old.remove();
   const ov=document.createElement('div'); ov.className='wio cvov'; ov.id='cvLogOv'; const rel=trapFocus(ov);
-  const kinds={found:'Waiting',ok:'Approved',no:'Skipped',imp:'Imported',info:''};
+  const kinds={found:'Waiting',ok:'Approved',no:'Later',imp:'Imported',info:''};
   function draw(){
     const a=cvLogGet(), cfg=cvCfg();
     ov.innerHTML='<div class="cvc" role="dialog" aria-modal="true" aria-label="Canvas activity"><div class="cvh"><div><h3>Canvas activity</h3><small>'+(cfg&&!cfg.off?'Connected to <b>'+esc(cfg.host||'Canvas')+'</b> · last update '+esc(cvAgo(cfg.last)):'Not connected')+'. Kept on this device only.</small></div></div>'
       +'<div class="cvlist">'+(a.length?a.map(function(x){ return '<div class="cvlg"><span class="cvlk k-'+esc(x.k)+'">'+esc(kinds[x.k]||'Note')+'</span><b>'+esc(x.m)+'</b><small>'+esc(cvAgo(x.t))+'</small></div>'; }).join(''):'<div class="cvs" style="padding:18px 6px">Nothing yet. When Canvas has new grades or assignments, they show up here and in a small popup that waits for your approval.</div>')+'</div>'
-      +'<div class="cva">'+(cvSkipCount()?'<button type="button" class="wbtn ghost" data-lg="unskip">Bring back '+cvSkipCount()+' skipped</button>':'')+(a.length?'<button type="button" class="wbtn ghost" data-lg="clear">Clear</button>':'')+'<button type="button" class="wbtn" data-lg="x">Done</button></div></div>';
+      +'<div class="cva">'+(cvDelCount()?'<button type="button" class="wbtn ghost" data-lg="unskip">Bring back '+cvDelCount()+' deleted</button>':'')+(a.length?'<button type="button" class="wbtn ghost" data-lg="clear">Clear</button>':'')+'<button type="button" class="wbtn" data-lg="x">Done</button></div></div>';
   }
   function close(){ ov.classList.remove('open'); document.removeEventListener('keydown',kd,true); rel(); setTimeout(function(){ ov.remove(); },260); }
   const kd=function(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } };
   document.addEventListener('keydown',kd,true);
-  ov.addEventListener('click',function(e){ if(e.target===ov){ close(); return; } const b=e.target.closest('[data-lg]'); if(!b) return; if(b.dataset.lg==='x') close(); else if(b.dataset.lg==='unskip'){ try{ localStorage.removeItem(CVSKIP_KEY); }catch(x){} cvLog('Brought back everything you skipped','info'); draw(); } else if(b.dataset.lg==='clear'){ try{ localStorage.removeItem(CVLOG_KEY); }catch(x){} draw(); } });
+  ov.addEventListener('click',function(e){ if(e.target===ov){ close(); return; } const b=e.target.closest('[data-lg]'); if(!b) return; if(b.dataset.lg==='x') close(); else if(b.dataset.lg==='unskip'){ try{ localStorage.removeItem(CVDEL_KEY); }catch(x){} cvLog('Brought back everything you deleted','info'); cvRecheck(); draw(); } else if(b.dataset.lg==='clear'){ try{ localStorage.removeItem(CVLOG_KEY); }catch(x){} draw(); } });
   document.body.appendChild(ov); draw(); requestAnimationFrame(function(){ ov.classList.add('open'); });
 }
 

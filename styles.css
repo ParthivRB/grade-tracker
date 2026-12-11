@@ -1603,3 +1603,14 @@ body.calview .cvfab{display:none}
   .cvprog{bottom:auto}
 }
 .syncsteps>li{margin-bottom:8px}.syncsteps ul{margin:6px 0 0;padding-left:18px;list-style:disc}.syncsteps ul li{margin:2px 0}.syncsteps a{color:var(--blue);font-weight:700}
+
+/* skip = later, trash = delete */
+.cwsd{display:flex;align-items:center;gap:6px;min-width:0}
+.cwsd select{flex:1;min-width:0}
+.cwdel{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--mute);cursor:pointer;flex:none}
+.cwdel:hover{background:var(--bad-soft,rgba(255,80,80,.14));color:var(--bad,#ff6b6b)}
+.cwdel:focus-visible{outline:2px solid var(--blue)}
+.cwdc{margin-right:auto}
+.cwdc:hover{color:var(--bad,#ff6b6b)}
+@media (max-width:640px){ .cwr .cwsd{grid-column:2} .cwr .cwsd select{margin-left:0;width:auto} }
+body:has(#cvOv) .cvfab,body:has(#cvLogOv) .cvfab{display:none}
