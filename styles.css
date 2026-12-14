@@ -1614,3 +1614,4 @@ body.calview .cvfab{display:none}
 .cwdc:hover{color:var(--bad,#ff6b6b)}
 @media (max-width:640px){ .cwr .cwsd{grid-column:2} .cwr .cwsd select{margin-left:0;width:auto} }
 body:has(#cvOv) .cvfab,body:has(#cvLogOv) .cvfab{display:none}
+.finrow{margin:18px 0 8px}.finrow span{display:block}.finrow small{display:block;font-weight:500;font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.4;max-width:46ch}

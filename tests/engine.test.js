@@ -226,5 +226,16 @@ T('credits in an earlier semester with no grades yet count toward the total, not
   is(run('PRIOR_CR'), 17); is(run('PRIOR_EXTRA'), 17);
 });
 
+T('a class marked final counts with its real grade in the cumulative GPA', () => {
+  const a = course({ credits: 4, fin: true, cats: [cat('All', 100, 'avg', items(95))] });
+  const b = course({ credits: 4, cats: [cat('All', 100, 'avg', items(null))] });
+  ctx.__a = a; ctx.__b = b;
+  run('S={courses:[__a,__b],gpaPick:{}}; PRIOR_CR=0; PRIOR_QP=0;');
+  is(run('finTot().n'), 1); is(run('finTot().cr'), 4);
+  near(run('finTot().qp/finTot().cr'), 4.0, 0.01);
+  ctx.__b.fin = true;
+  is(run('finTot().n'), 1, 'a class with no grade yet adds nothing');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

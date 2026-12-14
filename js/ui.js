@@ -48,12 +48,12 @@ function chartSvg(pts){
   return s+'</svg>';
 }
 function heroHtml(){
-  const gp=gpaCalc('whatif');
-  if(!PRIOR_CR) return '<section class="hero" style="grid-template-columns:1fr"><div class="hl"><div class="lab">What-if semester GPA</div><div class="gnum">'+(gp.cr?g2(gp.sem):'–')+'</div>'
+  const gp=gpaCalc('whatif'), fin=finTot(), bc=PRIOR_CR+fin.cr, bq=PRIOR_QP+fin.qp;
+  if(!bc) return '<section class="hero" style="grid-template-columns:1fr"><div class="hl"><div class="lab">What-if semester GPA</div><div class="gnum">'+(gp.cr?g2(gp.sem):'–')+'</div>'
     +(gp.cr?'<p class="sub">'+gp.cr+' credits counted</p>':'<div class="after">Add credits in the GPA section to see a what-if GPA for this semester.</div>')
     +'</div></section>';
-  return '<section class="hero"><div class="hl"><div class="lab">Cumulative GPA</div><div class="gnum">'+g2(PRIOR_QP/PRIOR_CR)+'</div>'
-    +'<p class="sub">'+(gp.all?gp.all+' credits this semester':'No credits set this semester')+' · '+(PRIOR_CR+PRIOR_EXTRA+gp.all+(W.transfer||0))+' total</p>'
+  return '<section class="hero"><div class="hl"><div class="lab">Cumulative GPA</div><div class="gnum">'+g2(bq/bc)+'</div>'
+    +'<p class="sub">'+(gp.all?gp.all+' credits this semester':'No credits set this semester')+' · '+(PRIOR_CR+PRIOR_EXTRA+gp.all+(W.transfer||0))+' total'+(fin.n?' · '+fin.n+' final':'')+'</p>'
     +(gp.cr?'<div class="after"><b>'+g2(gp.cum)+'</b> with your what-ifs</div>':'<div class="after">'+(gp.all?'Enter some scores to see a what-if GPA for this semester.':'Add credits in the GPA section to see a what-if GPA for this semester.')+'</div>')
     +'</div><div class="hc">'+chartSvg(cumPoints(gp))+'</div></section>';
 }
@@ -238,6 +238,7 @@ function courseView(c){
     +'<input type="range" id="fill" min="0" max="110" step="1" value="'+c.fill+'" data-f="fill" data-c="'+c.id+'"></div>'
     +'<div class="need" id="need"></div></section>'
     +trendHtml(c)
+    +'<label class="swrow finrow"><span>Final grade<small>Turn on when this grade is final. It counts in your cumulative GPA right away, using the grade you have now (or the letter you picked in GPA).</small></span><input type="checkbox" class="swi" data-f="final" data-c="'+c.id+'"'+(c.fin?' checked':'')+'><i></i></label>'
     +notes+'</div>';
 }
 function projHtml(c){
@@ -483,6 +484,7 @@ document.addEventListener('input',function(ev){
   else if(f==='reqcat'){ const q=c.reqs[+t.dataset.q]; if(q) q.cat=+t.value; }
   else if(f==='reqcap'){ const q=c.reqs[+t.dataset.q]; if(q) q.cap=t.value; }
   else if(f==='basecr'||f==='basegpa'){ W.base=W.base||{cr:null,gpa:null}; W.base[f==='basecr'?'cr':'gpa']=num(t.value); refreshPrior(); }
+  else if(f==='final'){ c.fin=t.checked; refreshPrior(); save(); render(true); return; }
   else if(f==='nogpa'){ c.noGpa=!t.checked; save(); render(true); return; }
   else if(f==='nograde'){ c.noGrades=!t.checked; save(); render(true); return; }
   else if(f==='pick'){ S.gpaPick[c.id]=t.value; }
@@ -570,7 +572,7 @@ function aiCard(open){
 }
 function emptyHome(){
   return semTitle()
-    +(PRIOR_CR?'<div id="heroBox">'+heroHtml()+'</div>':'')
+    +(PRIOR_CR+finTot().cr?'<div id="heroBox">'+heroHtml()+'</div>':'')
     +'<section class="welc"><h2>Welcome to Tally.</h2><p>Set up your semester in about a minute. No account, nothing to install. Everything stays on this device.</p>'
     +'<div class="onbrow"><button class="btn pri big" data-act="setupplay">Start setup</button><button class="btn big" data-act="newclass">Add a class</button><label class="btn big" style="cursor:pointer">Upload a grade file<input type="file" id="bkfile2" accept=".json,application/json" hidden></label><button class="btn big" data-act="tourplay">Watch the tour</button></div></section>'
     +aiCard(true)+backupHtml(true);

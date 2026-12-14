@@ -180,7 +180,7 @@ function normEvent(e){
 }
 function normCourse(c){
   c.curve=(typeof c.curve==='number'&&isFinite(c.curve))?c.curve:0; c.round=(c.round==='whole'||c.round==='ceil')?c.round:'none'; c.reqs=(Array.isArray(c.reqs)?c.reqs:[]).filter(q=>q&&typeof q.cat==='number'&&typeof q.min==='number'&&q.cap).map(q=>({cat:q.cat,min:q.min,cap:String(q.cap)}));
-  c.ptsMode=!!c.ptsMode; c.totalPts=undefined; c.noGpa=!!c.noGpa; c.noGrades=!!c.noGrades; c.meets=(Array.isArray(c.meets)?c.meets:[]).map(normMeet); c.skip=(Array.isArray(c.skip)?c.skip:[]).filter(w=>/^\d{4}-\d{2}-\d{2}$/.test(w));
+  c.ptsMode=!!c.ptsMode; c.totalPts=undefined; c.noGpa=!!c.noGpa; c.fin=!!c.fin; c.noGrades=!!c.noGrades; c.meets=(Array.isArray(c.meets)?c.meets:[]).map(normMeet); c.skip=(Array.isArray(c.skip)?c.skip:[]).filter(w=>/^\d{4}-\d{2}-\d{2}$/.test(w));
   c.id=c.id||uid(); c.name=c.name||'Untitled class'; c.code=c.code||''; c.prof=c.prof||''; if(c.credits===undefined) c.credits=null;
   c.scale=c.scale||'std'; c.pooled=!!c.pooled; c.lenience=c.lenience||0; c.fill=(typeof c.fill==='number')?c.fill:90; c.target=c.target||'A';
   c.ec=ecShape(c.ec||{}); c.notes=Array.isArray(c.notes)?c.notes:[]; c.cats=Array.isArray(c.cats)?c.cats:[];
@@ -236,12 +236,19 @@ function loadAny(src){
   }
   setHistory(null); return emptyW();
 }
+/* a class marked final counts with its real grade (or the letter you picked), never a what-if */
+function finGpa(c,pick){ return (pick&&GPAOF[pick]!==undefined)?GPAOF[pick]:gpaOf(c,courseRes(c,'cur').pct); }
+function finTot(){
+  let cr=0,qp=0,n=0;
+  S.courses.forEach(c=>{ if(!c.fin||!(c.credits>0)||c.noGpa) return; const g=finGpa(c,S.gpaPick[c.id]); if(g==null) return; cr+=c.credits; qp+=c.credits*g; n++; });
+  return {cr:cr,qp:qp,n:n};
+}
 function semTotals(sm){
   let cr=0,qp=0;
   sm.courses.forEach(c=>{
     if(!(c.credits>0)||c.noGpa) return;
     const pick=sm.gpaPick[c.id];
-    const g=(pick&&GPAOF[pick]!==undefined)?GPAOF[pick]:gpaOf(c,courseRes(c,pick==='proj'?'proj':'whatif').pct);
+    const g=c.fin?finGpa(c,pick):((pick&&GPAOF[pick]!==undefined)?GPAOF[pick]:gpaOf(c,courseRes(c,pick==='proj'?'proj':'whatif').pct));
     if(g==null) return; cr+=c.credits; qp+=c.credits*g;
   });
   return {cr:cr,qp:qp};
@@ -556,7 +563,8 @@ function gpaCalc(kind){
     all+=c.credits;
     if(c.noGpa) return;
     let g=null;
-    if(kind==='cur') g=gpaOf(c,courseRes(c,'cur').pct);
+    if(c.fin) g=finGpa(c,S.gpaPick[c.id]);
+    else if(kind==='cur') g=gpaOf(c,courseRes(c,'cur').pct);
     else if(kind==='proj') g=gpaOf(c,courseRes(c,'proj').pct);
     else if(kind==='whatif') g=gpaOf(c,courseRes(c,'whatif').pct);
     else { const pick=S.gpaPick[c.id]; g=(pick&&GPAOF[pick]!==undefined)?GPAOF[pick]:gpaOf(c,courseRes(c,pick==='proj'?'proj':'whatif').pct); }
