@@ -124,14 +124,15 @@ function homeView(){
   if(!S.courses.length) return emptyHome();
   const anyScore=S.courses.some(c=>c.cats.some(k=>k.items.some(it=>it.e!=null)));
   const tileList=S.courses.map(function(c,ci){
+    const lock=c.fin?'<svg class="flock" viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Final grade"><title>Final grade</title><rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>':'';
     const cur=courseRes(c,'cur'), wi=courseRes(c,'whatif');
     let late=0; c.cats.forEach(k=>k.items.forEach(it=>{ if(it.d&&it.d<TODAY&&it.e==null&&!it.opt) late++; }));
     const mv=reorder?'<div class="tmv"><button type="button" data-act="classmove" data-c="'+c.id+'" data-d="-1" aria-label="Move '+esc(c.name)+' earlier"'+(ci===0?' disabled':'')+'>←</button><button type="button" data-act="classmove" data-c="'+c.id+'" data-d="1" aria-label="Move '+esc(c.name)+' later"'+(ci===S.courses.length-1?' disabled':'')+'>→</button></div>':'';
     return '<div class="tw" data-id="'+c.id+'">'+mv+'<button class="tile'+(c.noGpa?' nog':'')+'" style="--c:'+COLORS[c.id]+';--fg:'+TILE[c.id]+'" data-act="go" data-v="'+c.id+'">'
       +(c.noGpa
-        ?'<div class="tl"><div class="nm">'+esc(c.name)+'</div><div class="cd">'+(subOf(c)?esc(subOf(c))+' · ':'')+'Not in GPA</div></div>'
+        ?'<div class="tl"><div class="nm">'+esc(c.name)+lock+'</div><div class="cd">'+(subOf(c)?esc(subOf(c))+' · ':'')+'Not in GPA</div></div>'
           +'<div class="mr">'+(gradesOff(c)?'<span class="mo">Grades off</span>':'<span class="ml">'+letterOf(c,cur.pct)+'</span><span class="mp">'+(cur.pct==null?'No scores':pctS(cur.pct))+'</span>')+'</div>'
-        :'<div class="tl"><div class="nm">'+esc(c.name)+'</div><div class="cd">'+esc(subOf(c))+'</div>'
+        :'<div class="tl"><div class="nm">'+esc(c.name)+lock+'</div><div class="cd">'+esc(subOf(c))+'</div>'
         +'<div class="row"><span class="p">'+(cur.pct==null?'No scores yet':pctS(cur.pct))+'</span><span class="pj">What-if <b>'+letterOf(c,wi.pct)+' · '+pctS(wi.pct)+'</b></span></div></div>'
         +'<div class="L">'+letterOf(c,cur.pct)+'</div>'
         +'<div class="tbar"><i style="width:'+Math.round(cur.progress*100)+'%"></i></div>'
